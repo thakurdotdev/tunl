@@ -21,7 +21,7 @@ export function LandingFooter() {
                 <Link href="/dashboard">Dashboard</Link>
               </li>
               <li>
-                <Link href="/keys">SSH keys</Link>
+                <Link href="/dashboard#ssh-keys">SSH keys</Link>
               </li>
               <li>
                 <Link href="/inspect">Inspect tunnels</Link>

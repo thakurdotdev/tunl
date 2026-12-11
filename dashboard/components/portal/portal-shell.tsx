@@ -19,7 +19,6 @@ import {
   ChevronsUpDown,
   Eye,
   Globe,
-  KeyRound,
   Link2,
   LogOut,
   Menu,
@@ -97,7 +96,6 @@ function useNavGroups(user: User | null): NavGroup[] {
             <span title="IP allowlist is on" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           ) : undefined,
         },
-        { href: "/keys", label: "SSH keys", icon: KeyRound },
         { href: "/profile", label: "Settings", icon: UserCog },
       ],
     },

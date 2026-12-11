@@ -1,5 +1,6 @@
 "use client";
 
+import SshKeysSection from "@/components/portal/ssh-keys-section";
 import { GettingStarted } from "@/components/portal/getting-started";
 import { PageHeader } from "@/components/portal/page-header";
 import { TunnelPasswordDialog, tunnelHasPassword } from "@/components/tunnel-password-dialog";
@@ -518,6 +519,8 @@ export default function TunnelsPage() {
           </SideCard>
         </aside>
       </div>
+
+      <SshKeysSection />
 
       <AlertDialog open={!!revokeTunnel}>
         <AlertDialogContent className="font-sans">

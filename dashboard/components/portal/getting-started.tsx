@@ -43,7 +43,7 @@ export function GettingStarted() {
     {
       title: "Add an SSH key",
       done: keys.data.length > 0,
-      href: "/keys",
+      href: "/dashboard#ssh-keys",
     },
     {
       title: "Reserve a subdomain",
