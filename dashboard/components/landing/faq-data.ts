@@ -1,3 +1,5 @@
+import { SSH_HOST, SSH_HOST_FINGERPRINT, SSH_HOST_KEY_TYPE, SSH_PORT } from "@/lib/ssh-host";
+
 export interface FaqItem {
   question: string;
   answer: string;
@@ -49,5 +51,9 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "Is it secure?",
     answer:
       "Authentication uses Ed25519 or RSA public keys over an encrypted SSH transport. Forwarding is scoped to the single local port you choose, and you can allowlist IP ranges and revoke keys from the dashboard.",
+  },
+  {
+    question: "What is the SSH server host-key fingerprint?",
+    answer: `When connecting to \`${SSH_HOST}\` on port \`${SSH_PORT}\` for the first time, your SSH client will ask you to verify the server's ${SSH_HOST_KEY_TYPE} host key. The official fingerprint is \`${SSH_HOST_FINGERPRINT}\`.`,
   },
 ];
