@@ -34,6 +34,7 @@ import {
 import { ApiClientError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { inspectAnalyticsHref, inspectRequestsHref } from "@/lib/inspect-routes";
+import { SSH_HOST_FINGERPRINT, SSH_HOST_KEY_TYPE } from "@/lib/ssh-host";
 import type { CustomDomain, Tunnel, TunnelSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -515,6 +516,30 @@ export default function TunnelsPage() {
                 copied={copiedId === "quick"}
                 onCopy={() => copy(quickCommand, "quick", "Copied SSH command")}
               />
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <span className="text-muted-foreground shrink-0">
+                  {SSH_HOST_KEY_TYPE} host key
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    copy(
+                      SSH_HOST_FINGERPRINT,
+                      "quick-host-key",
+                      "Copied server host-key fingerprint",
+                    )
+                  }
+                  className="text-muted-foreground hover:text-foreground group flex min-w-0 items-center gap-1 font-mono"
+                  title={SSH_HOST_FINGERPRINT}
+                >
+                  <span className="truncate">{SSH_HOST_FINGERPRINT}</span>
+                  {copiedId === "quick-host-key" ? (
+                    <Check className="text-primary h-3 w-3 shrink-0" />
+                  ) : (
+                    <Copy className="h-3 w-3 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />
+                  )}
+                </button>
+              </div>
             </div>
           </SideCard>
         </aside>

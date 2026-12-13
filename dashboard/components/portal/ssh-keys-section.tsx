@@ -21,10 +21,11 @@ import {
   useSshKeysQuery,
 } from "@/hooks/use-ssh-keys";
 import { ApiClientError } from "@/lib/api-client";
+import { SSH_HOST, SSH_HOST_FINGERPRINT, SSH_HOST_KEY_TYPE, SSH_PORT } from "@/lib/ssh-host";
 import type { SSHKey } from "@/lib/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { Check, ChevronDown, Copy, KeyRound, Laptop, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, KeyRound, Laptop, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -358,6 +359,39 @@ export default function SshKeysSection() {
 
       {addDevice}
       {(isLoading || hasKeys) && keyList}
+
+      <div className="surface-card bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <ShieldCheck className="text-muted-foreground h-4 w-4 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-foreground text-xs font-medium">
+              Server host key ({SSH_HOST_KEY_TYPE})
+            </p>
+            <p className="text-muted-foreground text-[11px]">
+              Verify when connecting to{" "}
+              <code className="font-mono">
+                {SSH_HOST}:{SSH_PORT}
+              </code>{" "}
+              for the first time.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            copy(SSH_HOST_FINGERPRINT, "server-host-key", "Copied server host-key fingerprint")
+          }
+          className="surface-input bg-background hover:border-[var(--hairline-strong)] flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-colors"
+          title="Copy server host-key fingerprint"
+        >
+          <span className="text-foreground truncate">{SSH_HOST_FINGERPRINT}</span>
+          {copied === "server-host-key" ? (
+            <Check className="text-primary h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <Copy className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+          )}
+        </button>
+      </div>
 
       <AlertDialog open={!!revokeKey}>
         <AlertDialogContent className="font-sans">
