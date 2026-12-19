@@ -92,13 +92,12 @@ export function AdminAnalyticsCards({
   isSessionsLoading = false,
   isBandwidthLoading = false,
 }: AdminAnalyticsCardsProps) {
-  // Row 1: Infrastructure, Concurrency & Edge Load
   const platformMetrics = [
     {
       label: "Registered users",
       value: analytics?.totalUsers ?? 0,
       description: engagement
-        ? `▲ +${engagement.newUsersLast24h} in 24h · ${engagement.newUsersLast30d} in 30d`
+        ? `+${engagement.newUsersLast24h} in 24h · +${engagement.newUsersLast30d} in 30d`
         : "Accounts in database",
       icon: Users,
       isLoading: isLoading || !analytics,
@@ -106,7 +105,10 @@ export function AdminAnalyticsCards({
     {
       label: "Live tunnels",
       value: analytics?.totalActiveSessions ?? 0,
-      description: "Active SSH sessions right now",
+      description:
+        sessions != null
+          ? `${sessions.totalAuthEvents} auth · ${sessions.totalAnonEvents} anon connects (24h)`
+          : "Active SSH sessions right now",
       icon: Radio,
       highlight: true,
       isLoading: isLoading || !analytics,
@@ -130,25 +132,38 @@ export function AdminAnalyticsCards({
             ? "0 reqs"
             : undefined,
       description: bandwidthSummary
-        ? `${formatBytes(bandwidthSummary.totalBandwidth)} · ${bandwidthSummary.successRate}% success`
+        ? `${formatBytes(bandwidthSummary.totalBandwidth)} · ${bandwidthSummary.successRate}% 2xx/3xx`
         : "Edge requests & data transfer",
       icon: Activity,
       isLoading: isBandwidthLoading,
     },
   ];
 
-  // Row 2: Engagement, PLG Conversion & Asset Utilization
   const stickinessPercent =
     engagement && engagement.mauCount > 0
       ? ((engagement.dauCount / engagement.mauCount) * 100).toFixed(1)
       : undefined;
+
+  const domainBreakdown = analytics?.customDomainBreakdown;
+  const domainSummary = domainBreakdown
+    ? `${domainBreakdown.verified} verified · ${domainBreakdown.failed} failed${domainBreakdown.pending > 0 ? ` · ${domainBreakdown.pending} pending` : ""}`
+    : analytics
+      ? `${analytics.totalCustomDomains} custom ${analytics.totalCustomDomains === 1 ? "domain" : "domains"}`
+      : "Subdomain and custom domain counts";
+
+  const convSplit = engagement?.conversionByFormat;
+  const conversionDescription = convSplit
+    ? `SSH key ${convSplit.fingerprint.rate}% (${convSplit.fingerprint.converted}/${convSplit.fingerprint.unique}) · IP ${convSplit.ip.rate}% (${convSplit.ip.converted}/${convSplit.ip.unique})`
+    : engagement
+      ? `${engagement.totalConversions} converted of ${engagement.uniqueAnonymousDevices} anon devices`
+      : "Anon → registered · all time";
 
   const engagementMetrics = [
     {
       label: "Active users",
       value: engagement ? `${engagement.dauCount.toLocaleString()} DAU` : undefined,
       description: engagement
-        ? `${engagement.wauCount} WAU · ${engagement.mauCount} active in 30d`
+        ? `${engagement.wauCount} WAU · ${engagement.mauCount} MAU (30d)`
         : "Active accounts in 24h / 7d / 30d",
       icon: Zap,
       isLoading: isEngagementLoading,
@@ -164,9 +179,7 @@ export function AdminAnalyticsCards({
     {
       label: "Guest conversion",
       value: engagement ? `${engagement.conversionRate}%` : undefined,
-      description: engagement
-        ? `${engagement.totalConversions} converted of ${engagement.uniqueAnonymousDevices} anon devices`
-        : "Anon → registered · all time",
+      description: conversionDescription,
       icon: ArrowUpRight,
       isLoading: isEngagementLoading,
     },
@@ -174,7 +187,7 @@ export function AdminAnalyticsCards({
       label: "Reserved subdomains",
       value: analytics?.totalTunnels ?? 0,
       description: analytics
-        ? `${analytics.activeTunnelsLast30d ?? 0} active in 30d · ${analytics.totalCustomDomains} custom ${analytics.totalCustomDomains === 1 ? "domain" : "domains"}`
+        ? `${analytics.activeTunnelsLast30d ?? 0} active 30d · ${domainSummary}`
         : "Subdomain and custom domain counts",
       icon: Globe,
       isLoading: isLoading || !analytics,

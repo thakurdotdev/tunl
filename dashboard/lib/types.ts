@@ -47,6 +47,8 @@ export type TunnelEventItem = {
   remoteIp: string | null;
   country?: string | null;
   city?: string | null;
+  durationMs?: number | null;
+  disconnectReason?: string | null;
   anonymousId?: string | null;
   occurredAt: string;
   userEmail: string | null;
@@ -90,13 +92,24 @@ export type AdminAnalytics = {
     userCount: number;
     maxSubdomains?: number;
     maxActiveTunnels?: number;
+    maxCustomDomains?: number;
   }>;
-  eventTypeCounts?: Array<{
-    eventType: string;
-    eventCount: number;
-  }>;
+  customDomainBreakdown?: {
+    verified: number;
+    pending: number;
+    failed: number;
+  };
+  securityAdoption?: {
+    twoFactorEnabled: number;
+    passkeyUsers: number;
+    ipWhitelistEnabled: number;
+    passwordProtectedTunnels: number;
+  };
+  quotaPressure?: {
+    atSubdomainCap: number;
+    atDomainCap: number;
+  };
   activeSessionsList: ActiveSessionItem[];
-  recentEventsList: TunnelEventItem[];
 };
 
 export type AdminOverviewAnalytics = Pick<
@@ -107,8 +120,17 @@ export type AdminOverviewAnalytics = Pick<
   | "totalCustomDomains"
   | "totalEvents"
   | "planDistribution"
+  | "customDomainBreakdown"
+  | "securityAdoption"
+  | "quotaPressure"
 > & {
   activeTunnelsLast30d?: number;
+};
+
+export type ConversionFormatBucket = {
+  unique: number;
+  converted: number;
+  rate: number;
 };
 
 export type AdminEngagementAnalytics = {
@@ -122,6 +144,19 @@ export type AdminEngagementAnalytics = {
   totalLinkedIdentities: number;
   uniqueAnonymousDevices: number;
   conversionRate: number;
+  conversionByFormat?: {
+    fingerprint: ConversionFormatBucket;
+    ip: ConversionFormatBucket;
+  };
+  activationFunnel?: {
+    totalUsers: number;
+    withSshKey: number;
+    withReservedSubdomain: number;
+    everConnected: number;
+    returned2PlusDays: number;
+    power7PlusDays: number;
+    neverActivated: number;
+  };
   recentConversions: Array<{
     anonymousId: string;
     userId: string;
@@ -130,23 +165,49 @@ export type AdminEngagementAnalytics = {
   }>;
 };
 
+export type AdminTopActor = {
+  isAnon: boolean;
+  userEmail: string | null;
+  anonymousId: string | null;
+  plan: string | null;
+  connects: number;
+  loopCount: number;
+};
+
 export type AdminSessionAnalytics = {
   totalActiveSessions: number;
   totalAuthEvents: number;
   totalAnonEvents: number;
   avgSessionDurationMs: number | null;
   medianSessionDurationMs: number | null;
+  p95SessionDurationMs?: number | null;
+  totalAnonDisconnects?: number;
+  shortAnonDisconnects?: number;
+  shortAnonDisconnectPct?: number;
+  reconnectLoopCount?: number;
   completedSessions: number;
   peakConcurrentTunnelsLast24h: number;
+  disconnectReasons?: Array<{ reason: string; count: number }>;
+  topActors?: AdminTopActor[];
   activeSessionsList: ActiveSessionItem[];
-  recentEventsList: TunnelEventItem[];
+};
+
+export type AdminActivityDay = {
+  day: string;
+  authConnects: number;
+  anonConnects: number;
+  authUsers: number;
+  anonDevices: number;
 };
 
 export type AdminGrowthAnalytics = {
   days: Array<{ day: string; signups: number }>;
+  activityDays?: AdminActivityDay[];
 };
 
 export type AdminGeoAnalytics = {
+  period?: "24h" | "7d" | "30d";
+  uniqueIps?: number;
   uniqueIpsLast24h: number;
   countries: Array<{ country: string; sessionCount: number; uniqueDevices: number }>;
 };
@@ -158,6 +219,7 @@ export type BandwidthSummary = {
   totalBandwidth: number;
   totalErrors: number;
   avgDurationMs: number;
+  medianBucketLatencyMs?: number;
   errorRate: number;
   successRate: number;
 };
@@ -177,6 +239,9 @@ export type TopBandwidthSubdomain = {
   requestCount: number;
   bytesIn: number;
   bytesOut: number;
+  errorCount?: number;
+  errorRate?: number;
+  avgDurationMs?: number;
   totalBytes: number;
 };
 

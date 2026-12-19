@@ -61,6 +61,9 @@ interface UserManagementTableProps {
   planFilter: string;
   onPlanFilterChange: (planId: string) => void;
   availablePlans?: AdminPlan[];
+  sortBy: "createdAt" | "email";
+  sortOrder: "asc" | "desc";
+  onSortChange: (sortBy: "createdAt" | "email", sortOrder: "asc" | "desc") => void;
   page: number;
   onPageChange: (page: number) => void;
   pageSize: number;
@@ -113,6 +116,9 @@ export function UserManagementTable({
   planFilter,
   onPlanFilterChange,
   availablePlans,
+  sortBy,
+  sortOrder,
+  onSortChange,
   page,
   onPageChange,
   pageSize,
@@ -148,7 +154,13 @@ export function UserManagementTable({
     }
   };
 
-  const hasActiveFilters = Boolean(search || roleFilter !== "all" || planFilter !== "all");
+  const hasActiveFilters = Boolean(
+    search ||
+    roleFilter !== "all" ||
+    planFilter !== "all" ||
+    sortBy !== "createdAt" ||
+    sortOrder !== "desc",
+  );
 
   return (
     <>
@@ -235,6 +247,32 @@ export function UserManagementTable({
                     {p.name.charAt(0).toUpperCase() + p.name.slice(1)} plan
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+
+            {/* Sort */}
+            <Select
+              value={`${sortBy}:${sortOrder}`}
+              onValueChange={(value) => {
+                if (!value) return;
+                const [nextField, nextDir] = value.split(":") as [
+                  "createdAt" | "email",
+                  "asc" | "desc",
+                ];
+                onSortChange(nextField, nextDir);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Sort users"
+                className="border-border/70 bg-background h-8 min-w-36 rounded-md text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="createdAt:desc">Newest first</SelectItem>
+                <SelectItem value="createdAt:asc">Oldest first</SelectItem>
+                <SelectItem value="email:asc">Email A–Z</SelectItem>
+                <SelectItem value="email:desc">Email Z–A</SelectItem>
               </SelectContent>
             </Select>
 
