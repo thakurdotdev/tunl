@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
   allowedDevOrigins: ["*.tunl.online"],
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     root: path.resolve(process.cwd(), ".."),
   },
