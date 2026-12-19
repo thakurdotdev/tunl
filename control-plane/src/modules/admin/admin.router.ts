@@ -24,6 +24,10 @@ const bandwidthQuerySchema = z.object({
   period: z.enum(["24h", "7d", "30d"]).default("24h"),
 });
 
+const geoQuerySchema = z.object({
+  period: z.enum(["24h", "7d", "30d"]).default("24h"),
+});
+
 const auditQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
@@ -68,10 +72,8 @@ export function createAdminRouter(db: Database): Router {
   const analyticsEndpoints = [
     ["overview", getAdminOverviewAnalytics],
     ["engagement", getAdminUserAnalytics],
-    ["users", getAdminUserAnalytics],
     ["sessions", getAdminSessionAnalytics],
     ["growth", getAdminGrowthAnalytics],
-    ["geo", getAdminGeoAnalytics],
   ] as const;
   for (const [path, query] of analyticsEndpoints) {
     router.get(
@@ -82,6 +84,15 @@ export function createAdminRouter(db: Database): Router {
       }),
     );
   }
+
+  router.get(
+    "/analytics/geo",
+    asyncRoute(async (req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "private, no-store");
+      const { period } = geoQuerySchema.parse(req.query);
+      res.json(await getAdminGeoAnalytics(db, period));
+    }),
+  );
 
   router.get(
     "/analytics",

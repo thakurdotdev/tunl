@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,10 +56,20 @@ function formatShortRelativeTime(date: Date | string): string {
   return `${days}d ago`;
 }
 
-export default function AdminAuditPage() {
+function formatEventDuration(ms: number | null | undefined): string {
+  if (ms == null) return "—";
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
+function AdminAuditContent() {
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get("search") ?? "";
   const { isMasked, maskEmail, maskIp, maskId } = useAdminPrivacy();
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch.trim());
   const [eventTypeFilter, setEventTypeFilter] = useState<
     "all" | "tunnel.connected" | "tunnel.disconnected"
   >("all");
@@ -251,6 +262,7 @@ export default function AdminAuditPage() {
                 <th className="p-3.5">Subdomain Endpoint</th>
                 <th className="p-3.5">User Account</th>
                 <th className="p-3.5">Remote Client IP</th>
+                <th className="p-3.5">Duration / Reason</th>
                 <th className="p-3.5">Timestamp</th>
                 <th className="p-3.5 text-right">Age</th>
                 <th className="p-3.5 text-center">Inspect</th>
@@ -274,6 +286,9 @@ export default function AdminAuditPage() {
                       <div className="bg-muted h-4 w-24 rounded" />
                     </td>
                     <td className="p-3.5">
+                      <div className="bg-muted h-4 w-20 rounded" />
+                    </td>
+                    <td className="p-3.5">
                       <div className="bg-muted h-4 w-28 rounded" />
                     </td>
                     <td className="p-3.5 text-right">
@@ -286,7 +301,7 @@ export default function AdminAuditPage() {
                 ))
               ) : events.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center">
+                  <td colSpan={8} className="py-16 text-center">
                     <div className="text-muted-foreground flex flex-col items-center justify-center gap-2">
                       <Activity className="text-muted-foreground/40 mb-1 h-8 w-8" />
                       <span className="text-foreground text-xs font-semibold">
@@ -439,6 +454,39 @@ export default function AdminAuditPage() {
                           </div>
                         ) : (
                           <span className="text-muted-foreground/40">-</span>
+                        )}
+                      </td>
+
+                      <td className="p-3.5 whitespace-nowrap">
+                        {evt.eventType === "tunnel.disconnected" ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span
+                              className={`font-mono text-xs font-medium ${
+                                evt.durationMs != null && evt.durationMs < 30_000
+                                  ? "text-amber-400"
+                                  : evt.durationMs != null &&
+                                      evt.durationMs >= 590_000 &&
+                                      evt.durationMs <= 620_000
+                                    ? "text-cyan-400"
+                                    : "text-foreground"
+                              }`}
+                            >
+                              {formatEventDuration(evt.durationMs)}
+                            </span>
+                            {evt.disconnectReason && (
+                              <span
+                                className={`font-mono text-[10px] ${
+                                  evt.disconnectReason === "server_restarted"
+                                    ? "text-rose-400"
+                                    : "text-muted-foreground/70"
+                                }`}
+                              >
+                                {evt.disconnectReason}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground/40">—</span>
                         )}
                       </td>
 
@@ -715,5 +763,19 @@ export default function AdminAuditPage() {
         )}
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminAuditPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+          Loading audit stream...
+        </div>
+      }
+    >
+      <AdminAuditContent />
+    </Suspense>
   );
 }

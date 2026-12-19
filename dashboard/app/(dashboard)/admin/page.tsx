@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AdminAnalyticsCards } from "@/components/admin/admin-analytics-cards";
 import { AdminAnalyticsInsights } from "@/components/admin/admin-analytics-insights";
+import { AdminBandwidthChart } from "@/components/admin/admin-bandwidth-chart";
+import { AdminHealthSection } from "@/components/admin/admin-health-section";
 import {
   useAdminOverviewAnalytics,
   useAdminEngagementAnalytics,
@@ -50,11 +52,12 @@ function formatShortRelativeTime(date: Date | string): string {
 
 export default function AdminOverviewPage() {
   const { maskEmail, maskIp, maskId } = useAdminPrivacy();
+  const [geoPeriod, setGeoPeriod] = useState<"24h" | "7d" | "30d">("24h");
   const overview = useAdminOverviewAnalytics();
   const engagement = useAdminEngagementAnalytics();
   const sessions = useAdminSessionAnalytics();
   const growth = useAdminGrowthAnalytics();
-  const geo = useAdminGeoAnalytics();
+  const geo = useAdminGeoAnalytics(geoPeriod);
   const analytics = overview.data;
   const isLoading = overview.isPending;
   const isFetching = [overview, engagement, sessions, growth, geo].some(
@@ -151,7 +154,18 @@ export default function AdminOverviewPage() {
         isSessionsLoading={sessions.isPending}
         isBandwidthLoading={isBandwidthLoading}
       />
-      <AdminAnalyticsInsights growth={growth} geo={geo} sessions={sessions} />
+      <AdminAnalyticsInsights
+        growth={growth}
+        geo={geo}
+        geoPeriod={geoPeriod}
+        onGeoPeriodChange={setGeoPeriod}
+        sessions={sessions}
+      />
+      <AdminHealthSection
+        overview={analytics}
+        engagement={engagement.data}
+        sessions={sessions.data}
+      />
 
       {/* Platform Bandwidth & Traffic Telemetry Section */}
       <Card className="gap-5 rounded-xl p-5">
@@ -239,19 +253,22 @@ export default function AdminOverviewPage() {
             </div>
           </div>
 
-          {/* Avg Latency */}
+          {/* Median / Mean Latency */}
           <div className="border-border/60 bg-muted/20 rounded-lg border p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
-                Average Platform Latency
+                Median Bucket Latency
               </span>
               <Clock className="text-muted-foreground/60 h-3.5 w-3.5" />
             </div>
             <div className="text-foreground mt-2 font-mono text-xl font-bold">
-              {isBandwidthLoading ? "..." : `${bwSummary.avgDurationMs}ms`}
+              {isBandwidthLoading
+                ? "..."
+                : `${(bwSummary.medianBucketLatencyMs ?? bwSummary.avgDurationMs).toLocaleString()}ms`}
             </div>
             <span className="text-muted-foreground mt-1 block font-mono text-[10px]">
-              {bwSummary.avgDurationMs < 100 ? "Optimal performance (<100ms)" : "Standard routing"}
+              Mean: {bwSummary.avgDurationMs.toLocaleString()}ms
+              {bwSummary.avgDurationMs >= 1000 ? " (incl. streaming)" : ""}
             </span>
           </div>
 
@@ -274,8 +291,15 @@ export default function AdminOverviewPage() {
           </div>
         </div>
 
+        {/* Bandwidth & Request Time-Series Chart */}
+        <AdminBandwidthChart
+          timeSeries={bandwidthData?.timeSeries ?? []}
+          period={bandwidthPeriod}
+          isLoading={isBandwidthLoading}
+        />
+
         {/* Top Bandwidth Subdomains Table */}
-        <div className="mt-5">
+        <div className="mt-2">
           <div className="mb-2.5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h4 className="text-foreground text-xs font-semibold">
               Top Bandwidth Consuming Endpoints ({bandwidthPeriod})
@@ -299,11 +323,13 @@ export default function AdminOverviewPage() {
                 <thead className="bg-muted/30 text-muted-foreground border-border/60 border-b text-[10px] uppercase">
                   <tr>
                     <th className="p-2.5">Subdomain Endpoint</th>
-                    <th className="p-2.5">Request Count</th>
-                    <th className="p-2.5">Ingress (Bytes In)</th>
-                    <th className="p-2.5">Egress (Bytes Out)</th>
-                    <th className="p-2.5">Total Bandwidth</th>
-                    <th className="p-2.5 text-right">Audit Stream</th>
+                    <th className="p-2.5">Requests</th>
+                    <th className="p-2.5">Error %</th>
+                    <th className="p-2.5">Avg Dur</th>
+                    <th className="p-2.5">Ingress</th>
+                    <th className="p-2.5">Egress</th>
+                    <th className="p-2.5">Total</th>
+                    <th className="p-2.5 text-right">Audit</th>
                   </tr>
                 </thead>
                 <tbody className="divide-border/40 divide-y">
@@ -316,6 +342,16 @@ export default function AdminOverviewPage() {
                         </span>
                       </td>
                       <td className="text-foreground p-2.5">{sub.requestCount.toLocaleString()}</td>
+                      <td
+                        className={`p-2.5 ${(sub.errorRate ?? 0) >= 20 ? "text-amber-400" : "text-muted-foreground"}`}
+                      >
+                        {sub.errorRate != null ? `${sub.errorRate}%` : "—"}
+                      </td>
+                      <td className="text-muted-foreground p-2.5">
+                        {sub.avgDurationMs != null
+                          ? `${sub.avgDurationMs.toLocaleString()}ms`
+                          : "—"}
+                      </td>
                       <td className="p-2.5 text-emerald-400">{formatBytes(sub.bytesIn)}</td>
                       <td className="p-2.5 text-cyan-400">{formatBytes(sub.bytesOut)}</td>
                       <td className="text-foreground p-2.5 font-semibold">
@@ -326,7 +362,7 @@ export default function AdminOverviewPage() {
                           href={`/admin/audit?search=${encodeURIComponent(sub.subdomain)}`}
                           className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] font-semibold"
                         >
-                          Audit Stream <ArrowUpRight className="h-3 w-3" />
+                          Audit <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       </td>
                     </tr>
@@ -611,6 +647,12 @@ export default function AdminOverviewPage() {
                       Max Tunnels:{" "}
                       <strong className="text-foreground font-mono">
                         {plan.maxActiveTunnels ?? 1}
+                      </strong>
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      Custom Domains:{" "}
+                      <strong className="text-foreground font-mono">
+                        {plan.maxCustomDomains ?? 0}
                       </strong>
                     </span>
                   </div>

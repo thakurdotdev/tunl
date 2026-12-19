@@ -4,7 +4,7 @@ import { useAdminPlans } from "@/hooks/use-admin";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle2, Layers, Plus, Server, Globe } from "lucide-react";
+import { CheckCircle2, Globe, Layers, Link2, Plus, Server } from "lucide-react";
 import Link from "next/link";
 
 export default function AdminPlansPage() {
@@ -74,6 +74,12 @@ export default function AdminPlansPage() {
                     <Server className="h-4 w-4" /> Active tunnels
                   </span>
                   <span className="font-mono font-semibold">{plan.maxActiveTunnels}</span>
+                </div>
+                <div className="bg-muted/40 flex items-center justify-between rounded-md px-3 py-2.5 text-sm">
+                  <span className="text-muted-foreground flex items-center gap-2">
+                    <Link2 className="h-4 w-4" /> Custom domains
+                  </span>
+                  <span className="font-mono font-semibold">{plan.maxCustomDomains ?? 0}</span>
                 </div>
                 <div className="border-border/60 text-muted-foreground flex items-center justify-between border-t pt-3 text-xs">
                   <span>Created</span>

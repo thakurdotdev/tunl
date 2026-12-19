@@ -28,12 +28,19 @@ describe.skipIf(!databaseUrl)("admin analytics PostgreSQL integration", () => {
     await client.unsafe(`CREATE SCHEMA "${namespace}"`);
     await client.unsafe(`
       CREATE TABLE plans (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text,
-        max_reserved_subdomains integer, max_active_tunnels integer);
+        max_reserved_subdomains integer, max_active_tunnels integer,
+        max_custom_domains integer NOT NULL DEFAULT 1);
       CREATE TABLE "user" (id text PRIMARY KEY, email text, plan_id uuid REFERENCES plans(id),
+        two_factor_enabled boolean NOT NULL DEFAULT false,
+        ip_whitelist_enabled boolean NOT NULL DEFAULT false,
         created_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE passkey (id text PRIMARY KEY, user_id text REFERENCES "user"(id));
+      CREATE TABLE ssh_keys (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id text REFERENCES "user"(id));
       CREATE TABLE tunnels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id text REFERENCES "user"(id), password text,
         last_connected_at timestamptz DEFAULT now());
-      CREATE TABLE custom_domains (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+      CREATE TABLE custom_domains (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id text REFERENCES "user"(id), status text NOT NULL DEFAULT 'pending');
       CREATE TABLE active_tunnel_sessions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id text, subdomain text, remote_ip text, country text, city text,
         connected_at timestamptz DEFAULT now());
@@ -71,7 +78,12 @@ describe.skipIf(!databaseUrl)("admin analytics PostgreSQL integration", () => {
       completedSessions: 0,
       peakConcurrentTunnelsLast24h: 0,
     });
-    expect(await getAdminGeoAnalytics(db)).toEqual({ uniqueIpsLast24h: 0, countries: [] });
+    expect(await getAdminGeoAnalytics(db)).toEqual({
+      period: "24h",
+      uniqueIps: 0,
+      uniqueIpsLast24h: 0,
+      countries: [],
+    });
     const growth = await getAdminGrowthAnalytics(db);
     expect(growth.days).toHaveLength(30);
     expect(
@@ -159,6 +171,8 @@ describe.skipIf(!databaseUrl)("admin analytics PostgreSQL integration", () => {
       peakConcurrentTunnelsLast24h: 3,
     });
     expect(await getAdminGeoAnalytics(freshDb())).toEqual({
+      period: "24h",
+      uniqueIps: 3,
       uniqueIpsLast24h: 3,
       countries: [{ country: "US", sessionCount: 2, uniqueDevices: 2 }],
     });

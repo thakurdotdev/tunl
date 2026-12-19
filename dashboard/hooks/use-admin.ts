@@ -1,7 +1,6 @@
 import { client } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import type {
-  AdminAnalytics,
   AdminOverviewAnalytics,
   AdminEngagementAnalytics,
   AdminSessionAnalytics,
@@ -16,16 +15,6 @@ import type {
   TunnelEventItem,
 } from "@/lib/types";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-export function useAdminAnalytics() {
-  return useQuery({
-    queryKey: ["admin", "analytics"],
-    queryFn: async () => {
-      const { data } = await client.get<AdminAnalytics>("/v1/admin/analytics");
-      return data;
-    },
-  });
-}
 
 function useAnalyticsSection<T>(section: string, ttlMs: number) {
   return useQuery({
@@ -55,8 +44,19 @@ export function useAdminGrowthAnalytics() {
   return useAnalyticsSection<AdminGrowthAnalytics>("growth", 300_000);
 }
 
-export function useAdminGeoAnalytics() {
-  return useAnalyticsSection<AdminGeoAnalytics>("geo", 120_000);
+export function useAdminGeoAnalytics(period: "24h" | "7d" | "30d" = "24h") {
+  return useQuery({
+    queryKey: ["admin", "analytics", "geo", period],
+    queryFn: async () => {
+      const { data } = await client.get<AdminGeoAnalytics>(
+        `/v1/admin/analytics/geo?period=${period}`,
+      );
+      return data;
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 120_000,
+    refetchInterval: 120_000,
+  });
 }
 
 export function useAdminBandwidthAnalytics(period: "24h" | "7d" | "30d" = "24h") {

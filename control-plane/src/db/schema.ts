@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -171,7 +172,6 @@ export const tunnels = pgTable(
   },
   (table) => [
     index("tunnels_user_id_idx").on(table.userId),
-    index("tunnels_last_connected_at_idx").on(table.lastConnectedAt),
     check("tunnels_subdomain_format_check", sql`${table.subdomain} ~ '^[a-z0-9-]{3,63}$'`),
   ],
 );
@@ -218,7 +218,6 @@ export const activeTunnelSessions = pgTable(
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("active_tunnel_sessions_user_id_idx").on(table.userId),
     uniqueIndex("active_tunnel_sessions_user_subdomain_uidx").on(table.userId, table.subdomain),
   ],
 );
@@ -248,9 +247,6 @@ export const tunnelEvents = pgTable(
     index("tunnel_events_occurred_user_idx")
       .on(table.occurredAt.desc(), table.userId)
       .where(sql`${table.userId} IS NOT NULL`),
-    index("tunnel_events_country_idx")
-      .on(sql`(${table.properties}->>'country')`)
-      .where(sql`${table.properties}->>'country' IS NOT NULL`),
     index("tunnel_events_remote_ip_idx").on(
       sql`COALESCE(${table.properties}->>'remoteIp', ${table.properties}->>'remote_ip')`,
     ),
@@ -272,16 +268,15 @@ export const tunnelBandwidth = pgTable(
     subdomain: text("subdomain").notNull(),
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     requestCount: integer("request_count").notNull().default(0),
-    bytesIn: integer("bytes_in").notNull().default(0),
-    bytesOut: integer("bytes_out").notNull().default(0),
+    bytesIn: bigint("bytes_in", { mode: "number" }).notNull().default(0),
+    bytesOut: bigint("bytes_out", { mode: "number" }).notNull().default(0),
     errorCount: integer("error_count").notNull().default(0),
-    totalDurationMs: integer("total_duration_ms").notNull().default(0),
+    totalDurationMs: bigint("total_duration_ms", { mode: "number" }).notNull().default(0),
     bucketStart: timestamp("bucket_start", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("tunnel_bandwidth_subdomain_bucket_uidx").on(table.subdomain, table.bucketStart),
-    index("tunnel_bandwidth_user_id_idx").on(table.userId),
     index("tunnel_bandwidth_bucket_start_idx").on(table.bucketStart),
   ],
 );

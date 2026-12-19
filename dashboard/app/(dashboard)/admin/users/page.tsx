@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
+  useAdminEngagementAnalytics,
   useAdminPlans,
   useAdminUsers,
   useUpdateUserPlan,
@@ -11,7 +12,7 @@ import type { AdminUser } from "@/lib/types";
 import { UserManagementTable } from "@/components/admin/user-management-table";
 import { AssignPlanModal } from "@/components/admin/assign-plan-modal";
 import { toast } from "sonner";
-import { Shield, Users, UserCheck } from "lucide-react";
+import { UserMinus, Users, UserCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function AdminUsersPage() {
@@ -19,6 +20,8 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "admin" | "user">("all");
   const [planFilter, setPlanFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"createdAt" | "email">("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [selectedUserForPlan, setSelectedUserForPlan] = useState<AdminUser | null>(null);
@@ -42,9 +45,12 @@ export default function AdminUsersPage() {
     search: debouncedSearch,
     role: roleFilter,
     planId: planFilter,
+    sortBy,
+    sortOrder,
   });
 
   const { data: plansList } = useAdminPlans();
+  const { data: engagement } = useAdminEngagementAnalytics();
 
   const updateUserPlan = useUpdateUserPlan();
   const updateUserRole = useUpdateUserRole();
@@ -58,6 +64,8 @@ export default function AdminUsersPage() {
     setDebouncedSearch("");
     setRoleFilter("all");
     setPlanFilter("all");
+    setSortBy("createdAt");
+    setSortOrder("desc");
     setPage(1);
   };
 
@@ -121,14 +129,19 @@ export default function AdminUsersPage() {
           <CardContent className="flex items-center justify-between p-4">
             <div>
               <span className="text-muted-foreground block text-xs font-medium">
-                Role Filter Status
+                Unactivated Users
               </span>
-              <span className="text-foreground mt-1 text-sm font-semibold capitalize">
-                {roleFilter === "all" ? "All Accounts" : `${roleFilter} Accounts`}
+              <span className="text-foreground mt-1 text-2xl font-bold tracking-tight">
+                {engagement?.activationFunnel?.neverActivated != null
+                  ? engagement.activationFunnel.neverActivated.toLocaleString()
+                  : "—"}
+              </span>
+              <span className="text-muted-foreground block text-[11px]">
+                No SSH key or tunnel connect yet
               </span>
             </div>
-            <div className="border-border/60 flex h-9 w-9 items-center justify-center rounded-lg border bg-purple-500/10 text-purple-400">
-              <Shield className="h-4.5 w-4.5" />
+            <div className="border-border/60 flex h-9 w-9 items-center justify-center rounded-lg border bg-amber-500/10 text-amber-400">
+              <UserMinus className="h-4.5 w-4.5" />
             </div>
           </CardContent>
         </Card>
@@ -169,6 +182,13 @@ export default function AdminUsersPage() {
           setPage(1);
         }}
         availablePlans={plansList}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={(nextSortBy, nextSortOrder) => {
+          setSortBy(nextSortBy);
+          setSortOrder(nextSortOrder);
+          setPage(1);
+        }}
         page={page}
         onPageChange={setPage}
         pageSize={pageSize}
