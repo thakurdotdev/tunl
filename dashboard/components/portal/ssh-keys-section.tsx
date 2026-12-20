@@ -25,9 +25,18 @@ import { SSH_HOST, SSH_HOST_FINGERPRINT, SSH_HOST_KEY_TYPE, SSH_PORT } from "@/l
 import type { SSHKey } from "@/lib/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { Check, ChevronDown, Copy, KeyRound, Laptop, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  KeyRound,
+  Laptop,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 
@@ -87,7 +96,7 @@ function StepCommand({
   return (
     <div className="surface-input bg-background flex min-w-0 items-center gap-2 rounded-lg border py-1.5 pr-1.5 pl-3 font-mono text-xs">
       <span className="text-muted-foreground/70 select-none">$</span>
-      <code className="text-primary min-w-0 flex-1 truncate select-all" title={command}>
+      <code className="text-primary min-w-0 flex-1 wrap-anywhere select-all" title={command}>
         {command}
       </code>
       <Button variant="ghost" size="icon-sm" aria-label="Copy command" onClick={onCopy}>
@@ -126,16 +135,21 @@ export default function SshKeysSection() {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     formState: { errors },
   } = useForm<SshKeyFormValues>({
     resolver: zodResolver(sshKeySchema),
     defaultValues: { label: "", publicKey: "" },
   });
-  const detectedType = keyTypeFromInput(watch("publicKey") ?? "");
+  const detectedType = keyTypeFromInput(useWatch({ control, name: "publicKey" }) ?? "");
 
-  const copy = (text: string, id: string, message: string) => {
-    navigator.clipboard.writeText(text).catch(() => {});
+  const copy = async (text: string, id: string, message: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error("Clipboard unavailable. Select and copy the text manually.");
+      return;
+    }
     toast.success(message);
     setCopied(id);
     setTimeout(() => setCopied((c) => (c === id ? null : c)), 1800);
@@ -181,9 +195,11 @@ export default function SshKeysSection() {
       ) : (
         <ul className="divide-y divide-[var(--hairline)]">
           {keys.map((key) => (
-            <li key={key.id} className="flex items-center gap-3 py-2.5 pr-2 pl-4 sm:pl-5">
+            <li key={key.id} className="flex items-center gap-3 py-4 pr-3 pl-4 sm:pl-5">
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Laptop className="text-muted-foreground h-4 w-4 shrink-0" />
+                <span className="bg-muted text-muted-foreground hidden size-9 shrink-0 items-center justify-center rounded-lg min-[380px]:flex">
+                  <Laptop className="size-4" />
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-foreground truncate text-sm font-medium">
                     {key.label || "Untitled device"}
@@ -209,7 +225,7 @@ export default function SshKeysSection() {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive max-sm:size-10"
                 onClick={() => setRevokeKey(key)}
                 aria-label={`Revoke ${key.label || "SSH key"}`}
                 title="Revoke"
@@ -344,14 +360,37 @@ export default function SshKeysSection() {
   );
 
   return (
-    <section id="ssh-keys" aria-labelledby="ssh-keys-title" className="flex scroll-mt-6 flex-col gap-3">
+    <section
+      id="ssh-keys"
+      aria-labelledby="ssh-keys-title"
+      className="flex scroll-mt-20 flex-col gap-3"
+    >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 id="ssh-keys-title" className="text-foreground text-sm font-semibold">SSH keys</h2>
-          <p className="text-muted-foreground text-xs">Devices authorized to connect to your reserved subdomains.</p>
+          <h2
+            id="ssh-keys-title"
+            className="flex items-center gap-2 text-base font-semibold tracking-tight sm:text-lg"
+          >
+            SSH keys{" "}
+            {!isLoading && (
+              <span className="text-muted-foreground rounded-md border px-2 py-0.5 text-xs font-medium">
+                {keys.length}
+              </span>
+            )}
+          </h2>
+          {!hasKeys && (
+            <p className="text-muted-foreground text-xs">
+              Authorize a device to connect to a reserved subdomain.
+            </p>
+          )}
         </div>
         {hasKeys && !showAdd && (
-          <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-10 sm:h-9"
+            onClick={() => setAddOpen(true)}
+          >
             <Plus /> Add key
           </Button>
         )}
@@ -360,38 +399,32 @@ export default function SshKeysSection() {
       {addDevice}
       {(isLoading || hasKeys) && keyList}
 
-      <div className="surface-card bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <ShieldCheck className="text-muted-foreground h-4 w-4 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-foreground text-xs font-medium">
-              Server host key ({SSH_HOST_KEY_TYPE})
-            </p>
-            <p className="text-muted-foreground text-[11px]">
-              Verify when connecting to{" "}
-              <code className="font-mono">
-                {SSH_HOST}:{SSH_PORT}
-              </code>{" "}
-              for the first time.
-            </p>
-          </div>
-        </div>
+      <details className="text-muted-foreground text-xs">
+        <summary className="hover:text-foreground flex w-fit cursor-pointer items-center gap-2 py-2">
+          <ShieldCheck className="size-4" />
+          View server host key
+          <ChevronDown className="size-3.5" />
+        </summary>
+        <p className="mb-2">
+          Check the {SSH_HOST_KEY_TYPE} fingerprint before connecting to {SSH_HOST}:{SSH_PORT} for
+          the first time.
+        </p>
         <button
           type="button"
           onClick={() =>
             copy(SSH_HOST_FINGERPRINT, "server-host-key", "Copied server host-key fingerprint")
           }
-          className="surface-input bg-background hover:border-[var(--hairline-strong)] flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-colors"
+          className="surface-input bg-background flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-colors hover:border-[var(--hairline-strong)]"
           title="Copy server host-key fingerprint"
         >
-          <span className="text-foreground truncate">{SSH_HOST_FINGERPRINT}</span>
+          <span className="text-foreground text-left wrap-anywhere">{SSH_HOST_FINGERPRINT}</span>
           {copied === "server-host-key" ? (
             <Check className="text-primary h-3.5 w-3.5 shrink-0" />
           ) : (
             <Copy className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
           )}
         </button>
-      </div>
+      </details>
 
       <AlertDialog open={!!revokeKey}>
         <AlertDialogContent className="font-sans">

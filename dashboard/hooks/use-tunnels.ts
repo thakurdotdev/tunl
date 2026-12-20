@@ -31,7 +31,11 @@ export function useCreateTunnelMutation() {
       const { data } = await client.post<Tunnel>("/v1/tunnels", { subdomain });
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // The connection form selects the new hostname before the next poll.
+      queryClient.setQueryData<Tunnel[]>(["tunnels"], (current = []) =>
+        current.some((t) => t.id === created.id) ? current : [...current, created],
+      );
       queryClient.invalidateQueries({ queryKey: ["tunnels"] });
     },
   });
