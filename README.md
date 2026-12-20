@@ -94,19 +94,19 @@ ssh -R 80:localhost:3000 myapp@tunl
 
 ### Custom Domains
 
-Serve a reserved tunnel on your own domain (`app.example.com`):
+**Cloudflare proxy required on tunl.online.** Only custom hostnames with a proxied Cloudflare CNAME are currently supported. A DNS-only CNAME can pass DNS verification while HTTPS still fails.
 
 1. **Reserve a subdomain** (e.g. `myapp`) so the tunnel has a stable identity.
 2. In the dashboard, open **Custom domains**, enter your domain, and pick the target tunnel.
-3. Create two DNS records at your registrar (in your domain's zone, e.g. `example.com`):
+3. Create two DNS records in Cloudflare for your zone (e.g. `example.com`). Set the CNAME to **Proxied** (orange cloud) and leave the TXT record as DNS only.
 
    | Type    | Name                  | Value               |
    | ------- | --------------------- | ------------------- |
    | `CNAME` | `app`                 | `cname.tunl.online` |
    | `TXT`   | `_tunl-challenge.app` | your one-time token |
 
-4. Click **Verify DNS**. A matching `CNAME` _or_ `TXT` record proves ownership; only then does the edge route the domain.
-5. For TLS, proxy the `CNAME` through **Cloudflare** (orange cloud) or Cloudflare for SaaS — Cloudflare terminates HTTPS and forwards to the tunl origin, which resolves the `Host` header to your tunnel.
+4. Click **Verify DNS**. This checks DNS records only. It does not issue a certificate or test HTTPS.
+5. Connect your tunnel and open `https://app.example.com` to test the custom hostname.
 
 Custom domains reuse the tunnel's password protection, CIDR allowlist, request inspector, and analytics. Plan limits are controlled by `plans.max_custom_domains` (set `0` to disable).
 

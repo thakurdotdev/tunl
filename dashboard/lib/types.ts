@@ -320,6 +320,7 @@ export type CustomDomain = {
 };
 
 export type VerifyCustomDomainResult = {
+  proxyWarning?: string;
   id: string;
   domain: string;
   status: "pending" | "verified" | "failed";

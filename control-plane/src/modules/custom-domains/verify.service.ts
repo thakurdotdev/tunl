@@ -46,9 +46,13 @@ export async function verifyUserCustomDomain(
     detail = dnsErrorDetail(err, `no TXT record found at ${challengeHost} yet`);
   }
 
-  if (!txtOk) {
-    try {
-      const cnames = await lookup.resolveCname(row.domainLower);
+  // A proxied Cloudflare record normally hides the CNAME. Its absence
+  // alone cannot establish that the proxy or HTTPS is working.
+  let publicCname = false;
+  try {
+    const cnames = await lookup.resolveCname(row.domainLower);
+    publicCname = cnames.length > 0;
+    if (!txtOk) {
       const canonical = `cname.${baseDomain}`.toLowerCase().replace(/\.*$/, "");
       cnameOk = cnames.some((c) => {
         const cLower = c.toLowerCase().replace(/\.*$/, "");
@@ -59,12 +63,12 @@ export async function verifyUserCustomDomain(
           ? `${detail} (CNAME does not point to ${canonical} yet)`
           : `CNAME for ${row.domain} does not point to ${canonical} yet`;
       }
-    } catch (err: unknown) {
+    }
+  } catch (err: unknown) {
+    if (!txtOk) {
       const cnameErr = dnsErrorDetail(err, `no CNAME found for ${row.domain} yet`);
       detail = detail ? `${detail} (${cnameErr})` : cnameErr;
     }
-  } else {
-    cnameOk = true;
   }
 
   const verified = txtOk || cnameOk;
@@ -95,7 +99,10 @@ export async function verifyUserCustomDomain(
     ...updated,
     verified,
     dns: dnsInstructions(row.domain, row.verificationToken, baseDomain),
-    detail: verified ? "domain verified" : detail,
+    proxyWarning: verified && publicCname
+      ? `DNS verified for ${row.domain}, but the CNAME is publicly visible. Set it to Proxied (orange cloud) in Cloudflare. DNS-only CNAME records are unsupported.`
+      : undefined,
+    detail: verified ? "DNS verified" : detail,
   };
 }
 

@@ -162,7 +162,7 @@ function StatusBadge({ status }: { status: CustomDomain["status"] }) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
         <CheckCircle2 className="h-3 w-3" />
-        Verified
+        DNS verified
       </span>
     );
   }
@@ -262,7 +262,7 @@ function DnsRecordsPanel({ domain }: { domain: CustomDomain }) {
           </span>
         </div>
         <p className="text-muted-foreground text-xs">
-          Add both records at your DNS provider, then click Verify DNS.
+          Add both records in Cloudflare, then click Verify DNS.
         </p>
       </div>
 
@@ -308,13 +308,12 @@ function DnsRecordsPanel({ domain }: { domain: CustomDomain }) {
         />
       </div>
 
-      {/* Cloudflare tip */}
+      {/* Cloudflare requirement */}
       <div className="border-border/50 bg-muted/20 text-muted-foreground flex items-start gap-2 border-t px-4 py-3 text-xs leading-relaxed">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
         <p>
-          <span className="text-foreground/90 font-medium">Using Cloudflare?</span> Turn on the
-          orange cloud (Proxy) for the CNAME record to get free automatic SSL and DDoS protection.
-          tunl routes requests to your local server based on the Host header.
+          Set the CNAME to <strong>Proxied</strong> (orange cloud) and leave the TXT record as
+          DNS only. Verify DNS checks your records only. Test HTTPS separately with the tunnel online.
         </p>
       </div>
     </div>
@@ -407,8 +406,11 @@ export default function CustomDomainsCard() {
     setVerifyingId(d.id);
     verifyMutation.mutate(d.id, {
       onSuccess: (result) => {
-        if (result.verified) {
-          toast.success(`${d.domain} verified — now routing to ${d.subdomain}.tunl.online!`);
+        if (result.proxyWarning) {
+          toast.warning(result.proxyWarning, { duration: 8000 });
+          setExpandedDomainIds((prev) => ({ ...prev, [d.id]: true }));
+        } else if (result.verified) {
+          toast.success(`DNS verified for ${d.domain}. Test HTTPS with your tunnel online.`);
         } else {
           toast.error(
             result.detail || "DNS records not detected yet. Propagation can take a few minutes.",
@@ -462,6 +464,15 @@ export default function CustomDomainsCard() {
             <Sparkles className="text-primary h-3.5 w-3.5" />
             How it works
           </Button>
+        </div>
+
+        <div className="flex items-start gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed sm:px-5">
+          <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <p>
+            <strong>Cloudflare proxy required.</strong> Tunl currently supports only custom domains
+            with a proxied CNAME (orange cloud). If you use another DNS provider, you can keep
+            using your tunl.online address.
+          </p>
         </div>
 
         {/* ---------------------------- Add domain form ---------------------------- */}
@@ -593,7 +604,6 @@ export default function CustomDomainsCard() {
           <div className="divide-border/60 divide-y">
             {customDomains.map((d) => {
               const tunnelOnline = activeSubdomains.has(d.subdomain);
-              const live = d.status === "verified" && tunnelOnline;
               const isVerifyingThis = verifyingId === d.id;
               // Unverified domains open by default; verified ones stay collapsed until toggled.
               const isExpanded = expandedDomainIds[d.id] ?? d.status !== "verified";
@@ -623,10 +633,10 @@ export default function CustomDomainsCard() {
 
                         <StatusBadge status={d.status} />
 
-                        {live && (
+                        {tunnelOnline && (
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                            Live
+                            Tunnel online
                           </span>
                         )}
                       </div>

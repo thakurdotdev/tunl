@@ -51,7 +51,7 @@ export function CustomDomainIntroDialog({
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
-              Automatic TLS
+              Cloudflare proxy required
             </span>
           </div>
 
@@ -132,21 +132,22 @@ export function CustomDomainIntroDialog({
                   3
                 </div>
                 <div>
-                  <div className="text-foreground text-xs font-semibold">Verify & Go Live</div>
+                  <div className="text-foreground text-xs font-semibold">Verify DNS</div>
                   <div className="text-muted-foreground mt-0.5 text-[11px]">
-                    Click &ldquo;Verify DNS&rdquo; and your custom domain immediately routes with
-                    free automatic TLS.
+                    Click &ldquo;Verify DNS&rdquo; to check your records. Then test HTTPS with
+                    your tunnel online.
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Cloudflare tip */}
+          {/* Cloudflare requirement */}
           <div className="flex items-center gap-2 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-300">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-400" />
             <span>
-              Works seamlessly with Cloudflare proxy (orange cloud) for free DDoS protection.
+              Set the CNAME to Proxied (orange cloud) in Cloudflare. DNS-only CNAME records
+              are currently unsupported.
             </span>
           </div>
         </div>

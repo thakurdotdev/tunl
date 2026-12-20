@@ -71,7 +71,24 @@ describe("verifyUserCustomDomain", () => {
       },
     );
     expect(result.verified).toBe(true);
+    expect(result.proxyWarning).toBeUndefined();
     expect(redis.del).toHaveBeenCalled();
+  });
+
+  it("warns about a public CNAME even when the TXT matches", async () => {
+    const result = await verifyUserCustomDomain(
+      dbWithRow(baseRow) as never,
+      redisStub() as never,
+      "user-1",
+      "domain-id",
+      "tunl.online",
+      {
+        resolveTxt: async () => [["tok123"]],
+        resolveCname: async () => ["cname.tunl.online."],
+      },
+    );
+    expect(result.verified).toBe(true);
+    expect(result.proxyWarning).toContain("Proxied");
   });
 
   it("verifies via CNAME fallback when TXT is missing", async () => {
@@ -92,6 +109,7 @@ describe("verifyUserCustomDomain", () => {
       lookup,
     );
     expect(result.verified).toBe(true);
+    expect(result.proxyWarning).toContain("Proxied");
   });
 
   it("fails when neither TXT nor CNAME matches", async () => {
