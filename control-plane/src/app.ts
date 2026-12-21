@@ -4,7 +4,8 @@ import { sql } from "drizzle-orm";
 import type { Database } from "./db/client.js";
 import type { Config } from "./platform/config.js";
 import type { RedisClient } from "./redis/client.js";
-import { errorHandler, requestContext } from "./platform/http.js";
+import { customDomainsEnabled } from "./modules/custom-domains/availability.js";
+import { asyncRoute, errorHandler, requestContext } from "./platform/http.js";
 import { requireAuth } from "./modules/auth/auth.middleware.js";
 import { internalRouter, startStaleSessionSweeper } from "./modules/internal/internal.router.js";
 import { inspectRouter } from "./modules/inspect/inspect.router.js";
@@ -58,6 +59,14 @@ export function createApp(db: Database, redis: RedisClient, config: Config) {
       next(error);
     }
   });
+
+  app.get(
+    "/v1/public/custom-domains",
+    asyncRoute(async (_req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ enabled: await customDomainsEnabled(db) });
+    }),
+  );
 
   app.use("/v1", requireAuth(config));
   app.use("/v1/profile", createProfileRouter(db, redis, config.JWT_SECRET));

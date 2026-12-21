@@ -1,5 +1,6 @@
 "use client";
 
+import { DomainAvailability } from "@/components/admin/domain-availability";
 import { useState } from "react";
 import { AdminAnalyticsCards } from "@/components/admin/admin-analytics-cards";
 import { AdminAnalyticsInsights } from "@/components/admin/admin-analytics-insights";
@@ -110,6 +111,7 @@ export default function AdminOverviewPage() {
 
   return (
     <div className="space-y-6 font-sans">
+      <DomainAvailability />
       {/* Top Header with Refresh */}
       <div className="flex items-center justify-between">
         <div>

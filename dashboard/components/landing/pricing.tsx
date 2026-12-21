@@ -1,6 +1,10 @@
+"use client";
+
+import { useDomainAvailability } from "@/hooks/use-domain-availability";
 import Link from "next/link";
 
 export function Pricing() {
+  const enabled = useDomainAvailability().data?.enabled === true;
   return (
     <section className="sec" id="pricing" aria-labelledby="pricing-heading">
       <div className="wrap">
@@ -42,15 +46,17 @@ export function Pricing() {
             <p className="amt">
               $0<span>/during preview</span>
             </p>
-            <p className="plan-lead">
-              Persistent names and your own domains, linked to your OpenSSH public key.
-            </p>
+            <p className="plan-lead">Persistent subdomains linked to your OpenSSH public key.</p>
             <ul>
               <li>Everything in Ephemeral</li>
               <li>
                 Persistent subdomains, <code className="i">name.tunl.online</code>
               </li>
-              <li>Custom domains with DNS verification</li>
+              <li>
+                {enabled
+                  ? "Custom domains with DNS verification"
+                  : "Custom domains temporarily paused"}
+              </li>
               <li>Password protection and IP allowlists</li>
               <li>Request inspector and web dashboard</li>
             </ul>

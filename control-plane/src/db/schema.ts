@@ -280,3 +280,10 @@ export const tunnelBandwidth = pgTable(
     index("tunnel_bandwidth_bucket_start_idx").on(table.bucketStart),
   ],
 );
+
+export const featureFlags = pgTable("feature_flags", {
+  name: text("name").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: text("updated_by"),
+});

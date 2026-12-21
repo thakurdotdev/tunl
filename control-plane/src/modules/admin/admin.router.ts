@@ -1,3 +1,4 @@
+import { setCustomDomainsEnabled } from "../custom-domains/availability.js";
 import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
@@ -68,6 +69,15 @@ export function createAdminRouter(db: Database): Router {
   const router = Router();
 
   router.use(requireAdmin(db));
+
+  router.patch(
+    "/custom-domains",
+    asyncRoute(async (req, res) => {
+      const { enabled } = z.strictObject({ enabled: z.boolean() }).parse(req.body);
+      await setCustomDomainsEnabled(db, enabled, req.userId!);
+      res.json({ enabled });
+    }),
+  );
 
   const analyticsEndpoints = [
     ["overview", getAdminOverviewAnalytics],

@@ -1,3 +1,6 @@
+"use client";
+
+import { useDomainAvailability } from "@/hooks/use-domain-availability";
 type Cell = { kind: "y" | "n" | "t"; text: string };
 
 const ROWS: {
@@ -56,7 +59,7 @@ const ROWS: {
   },
   {
     feature: "Custom domains",
-    note: "CNAME plus TXT ownership check",
+
     tunl: { kind: "y", text: "Yes" },
     ngrok: { kind: "t", text: "Paid plans" },
     cloudflare: { kind: "y", text: "Via Cloudflare DNS" },
@@ -74,6 +77,7 @@ function CellValue({ cell }: { cell: Cell }) {
 }
 
 export function Comparison() {
+  const enabled = useDomainAvailability().data?.enabled === true;
   return (
     <section className="sec" id="compare" aria-labelledby="compare-heading">
       <div className="wrap">
@@ -103,7 +107,13 @@ export function Comparison() {
                     {row.note ? <small>{row.note}</small> : null}
                   </td>
                   <td className="me">
-                    <CellValue cell={row.tunl} />
+                    <CellValue
+                      cell={
+                        row.feature === "Custom domains" && !enabled
+                          ? { kind: "t", text: "Paused" }
+                          : row.tunl
+                      }
+                    />
                   </td>
                   <td>
                     <CellValue cell={row.ngrok} />

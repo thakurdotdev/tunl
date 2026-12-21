@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useDomainAvailability } from "@/hooks/use-domain-availability";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,7 +46,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -312,8 +313,8 @@ function DnsRecordsPanel({ domain }: { domain: CustomDomain }) {
       <div className="border-border/50 bg-muted/20 text-muted-foreground flex items-start gap-2 border-t px-4 py-3 text-xs leading-relaxed">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
         <p>
-          Set the CNAME to <strong>Proxied</strong> (orange cloud) and leave the TXT record as
-          DNS only. Verify DNS checks your records only. Test HTTPS separately with the tunnel online.
+          Set the CNAME to <strong>Proxied</strong> (orange cloud) and leave the TXT record as DNS
+          only. Verify DNS checks your records only. Test HTTPS separately with the tunnel online.
         </p>
       </div>
     </div>
@@ -325,6 +326,8 @@ function DnsRecordsPanel({ domain }: { domain: CustomDomain }) {
 /* -------------------------------------------------------------------------- */
 
 export default function CustomDomainsCard() {
+  const availability = useDomainAvailability();
+  const enabled = availability.data?.enabled === true && !availability.isError;
   const customDomainsQuery = useCustomDomainsQuery();
   const tunnelsQuery = useTunnelsQuery();
   const sessionsQuery = useTunnelSessionsQuery();
@@ -335,17 +338,13 @@ export default function CustomDomainsCard() {
   const [deleteDomain, setDeleteDomain] = useState<CustomDomain | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [expandedDomainIds, setExpandedDomainIds] = useState<Record<string, boolean>>({});
-  const [showIntroDialog, setShowIntroDialog] = useState(false);
-
-  // Show the intro dialog once for users who have not seen it yet.
-  useEffect(() => {
+  const [showIntroDialog, setShowIntroDialog] = useState(() => {
     try {
-      const introSeen = localStorage.getItem("tunl_custom_domain_intro_seen");
-      if (!introSeen) {
-        setShowIntroDialog(true);
-      }
-    } catch {}
-  }, []);
+      return !localStorage.getItem("tunl_custom_domain_intro_seen");
+    } catch {
+      return false;
+    }
+  });
 
   const customDomains = useMemo(() => customDomainsQuery.data ?? [], [customDomainsQuery.data]);
   const tunnels = useMemo(() => tunnelsQuery.data ?? [], [tunnelsQuery.data]);
@@ -445,6 +444,39 @@ export default function CustomDomainsCard() {
 
   return (
     <>
+      {!enabled && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm"
+        >
+          <Info className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
+          {availability.isPending ? (
+            "Checking availability…"
+          ) : availability.isError ? (
+            <p>
+              Unable to check availability.{" "}
+              <button className="underline" onClick={() => availability.refetch()}>
+                Retry
+              </button>
+            </p>
+          ) : (
+            <div className="space-y-1">
+              <h2 className="font-semibold">Custom domains temporarily unavailable</h2>
+              <p className="text-muted-foreground leading-relaxed">
+                We’ve paused registrations and DNS verification while we improve HTTPS support
+                across DNS providers. Existing configurations are saved, but custom URLs may fail.
+                You can still remove a domain.
+              </p>
+              <a
+                className="inline-block font-medium underline underline-offset-4"
+                href="/dashboard"
+              >
+                Use your tunl.online address
+              </a>
+            </div>
+          )}
+        </div>
+      )}
       <Card className="border-border/60 gap-0 overflow-hidden rounded-xl p-0">
         {/* ------------------------------ Header ------------------------------ */}
         <div className="border-border/60 flex items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-5">
@@ -454,125 +486,134 @@ export default function CustomDomainsCard() {
               {customDomains.length}
             </span>
           </h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowIntroDialog(true)}
-            className="text-muted-foreground hover:text-foreground h-8 gap-1.5 text-xs font-medium"
-          >
-            <Sparkles className="text-primary h-3.5 w-3.5" />
-            How it works
-          </Button>
-        </div>
-
-        <div className="flex items-start gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed sm:px-5">
-          <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-          <p>
-            <strong>Cloudflare proxy required.</strong> Tunl currently supports only custom domains
-            with a proxied CNAME (orange cloud). If you use another DNS provider, you can keep
-            using your tunl.online address.
-          </p>
-        </div>
-
-        {/* ---------------------------- Add domain form ---------------------------- */}
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="border-border/60 bg-muted/20 grid gap-3 border-b px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_260px_auto] lg:items-start"
-        >
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="custom-domain" className="text-foreground text-xs font-medium">
-              Domain name
-            </Label>
-            <Input
-              id="custom-domain"
-              placeholder="app.example.com"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={formDisabled}
-              className="h-9 font-mono text-[13px]"
-              {...register("domain")}
-              aria-invalid={!!errors.domain}
-            />
-            {errors.domain && (
-              <p className="text-destructive flex items-center gap-1 text-[11px]">
-                <AlertCircle className="h-3 w-3 shrink-0" />
-                {errors.domain.message}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="custom-domain-tunnel" className="text-foreground text-xs font-medium">
-              Target tunnel
-            </Label>
-            <div className="relative">
-              <select
-                id="custom-domain-tunnel"
-                disabled={formDisabled}
-                className="border-border/60 bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/40 h-9 w-full cursor-pointer appearance-none rounded-md border pr-8 pl-3 text-[13px] transition-all duration-200 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
-                {...register("tunnelId")}
-                aria-invalid={!!errors.tunnelId}
+          {enabled && (
+            <>
+              {" "}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowIntroDialog(true)}
+                className="text-muted-foreground hover:text-foreground h-8 gap-1.5 text-xs font-medium"
               >
-                <option value="">Select tunnel…</option>
-                {availableTunnels.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.subdomain}.tunl.online{activeSubdomains.has(t.subdomain) ? " ●" : ""}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2" />
-            </div>
-            {errors.tunnelId ? (
-              <p className="text-destructive flex items-center gap-1 text-[11px]">
-                <AlertCircle className="h-3 w-3 shrink-0" />
-                {errors.tunnelId.message}
+                <Sparkles className="text-primary h-3.5 w-3.5" />
+                How it works
+              </Button>{" "}
+            </>
+          )}
+        </div>
+        {enabled && (
+          <>
+            {" "}
+            <div className="flex items-start gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed sm:px-5">
+              <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+              <p>
+                <strong>Cloudflare proxy required.</strong> Tunl currently supports only custom
+                domains with a proxied CNAME (orange cloud). If you use another DNS provider, you
+                can keep using your tunl.online address.
               </p>
-            ) : (
-              availableTunnels.length === 0 &&
-              tunnels.length > 0 && (
-                <p className="text-muted-foreground text-[11px]">
-                  Every tunnel already has a domain. Remove one to reuse its tunnel.
-                </p>
-              )
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            {/* Spacer keeps the button aligned with the inputs on desktop */}
-            <span aria-hidden className="hidden h-4 text-xs lg:block" />
-            <Button
-              type="submit"
-              disabled={createMutation.isPending || availableTunnels.length === 0}
-              className="h-9 w-full shrink-0 gap-1.5 px-4 text-[13px] font-semibold whitespace-nowrap lg:w-auto"
-              title={
-                availableTunnels.length === 0
-                  ? "All tunnels already have a custom domain"
-                  : "Add domain"
-              }
+            </div>
+            {/* ---------------------------- Add domain form ---------------------------- */}
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="border-border/60 bg-muted/20 grid gap-3 border-b px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_260px_auto] lg:items-start"
             >
-              {createMutation.isPending ? (
-                <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  Adding…
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" />
-                  Add domain
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="custom-domain" className="text-foreground text-xs font-medium">
+                  Domain name
+                </Label>
+                <Input
+                  id="custom-domain"
+                  placeholder="app.example.com"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={formDisabled}
+                  className="h-9 font-mono text-[13px]"
+                  {...register("domain")}
+                  aria-invalid={!!errors.domain}
+                />
+                {errors.domain && (
+                  <p className="text-destructive flex items-center gap-1 text-[11px]">
+                    <AlertCircle className="h-3 w-3 shrink-0" />
+                    {errors.domain.message}
+                  </p>
+                )}
+              </div>
 
-        {tunnels.length === 0 && (
-          <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-300 sm:mx-5">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Reserve a subdomain first.
-          </div>
-        )}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="custom-domain-tunnel"
+                  className="text-foreground text-xs font-medium"
+                >
+                  Target tunnel
+                </Label>
+                <div className="relative">
+                  <select
+                    id="custom-domain-tunnel"
+                    disabled={formDisabled}
+                    className="border-border/60 bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/40 h-9 w-full cursor-pointer appearance-none rounded-md border pr-8 pl-3 text-[13px] transition-all duration-200 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    {...register("tunnelId")}
+                    aria-invalid={!!errors.tunnelId}
+                  >
+                    <option value="">Select tunnel…</option>
+                    {availableTunnels.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.subdomain}.tunl.online{activeSubdomains.has(t.subdomain) ? " ●" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2" />
+                </div>
+                {errors.tunnelId ? (
+                  <p className="text-destructive flex items-center gap-1 text-[11px]">
+                    <AlertCircle className="h-3 w-3 shrink-0" />
+                    {errors.tunnelId.message}
+                  </p>
+                ) : (
+                  availableTunnels.length === 0 &&
+                  tunnels.length > 0 && (
+                    <p className="text-muted-foreground text-[11px]">
+                      Every tunnel already has a domain. Remove one to reuse its tunnel.
+                    </p>
+                  )
+                )}
+              </div>
 
+              <div className="space-y-1.5">
+                {/* Spacer keeps the button aligned with the inputs on desktop */}
+                <span aria-hidden className="hidden h-4 text-xs lg:block" />
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || availableTunnels.length === 0}
+                  className="h-9 w-full shrink-0 gap-1.5 px-4 text-[13px] font-semibold whitespace-nowrap lg:w-auto"
+                  title={
+                    availableTunnels.length === 0
+                      ? "All tunnels already have a custom domain"
+                      : "Add domain"
+                  }
+                >
+                  {createMutation.isPending ? (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                      Adding…
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" />
+                      Add domain
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+            {tunnels.length === 0 && (
+              <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-300 sm:mx-5">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Reserve a subdomain first.
+              </div>
+            )}
+          </>
+        )}{" "}
         {/* ------------------------------ Domain list ------------------------------ */}
         {customDomainsQuery.isLoading ? (
           <div className="space-y-3 px-4 py-5 sm:px-5">
@@ -589,16 +630,21 @@ export default function CustomDomainsCard() {
               <Globe className="h-5 w-5" />
             </div>
             <h3 className="text-foreground text-sm font-semibold">No custom domains yet</h3>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowIntroDialog(true)}
-              className="gap-1.5 text-xs font-medium"
-            >
-              <Sparkles className="text-primary h-3.5 w-3.5" />
-              <span>How custom domains work</span>
-            </Button>
+            {enabled && (
+              <>
+                {" "}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowIntroDialog(true)}
+                  className="gap-1.5 text-xs font-medium"
+                >
+                  <Sparkles className="text-primary h-3.5 w-3.5" />
+                  <span>How custom domains work</span>
+                </Button>{" "}
+              </>
+            )}
           </div>
         ) : (
           <div className="divide-border/60 divide-y">
@@ -614,7 +660,7 @@ export default function CustomDomainsCard() {
                     {/* Domain info */}
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        {d.status === "verified" ? (
+                        {enabled && d.status === "verified" ? (
                           <a
                             href={`https://${d.domain}`}
                             target="_blank"
@@ -631,7 +677,7 @@ export default function CustomDomainsCard() {
                           </span>
                         )}
 
-                        <StatusBadge status={d.status} />
+                        {enabled && <StatusBadge status={d.status} />}
 
                         {tunnelOnline && (
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
@@ -667,44 +713,47 @@ export default function CustomDomainsCard() {
 
                     {/* Actions */}
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleExpanded(d.id, isExpanded)}
-                        aria-expanded={isExpanded}
-                        className="text-muted-foreground hover:text-foreground gap-1 text-xs whitespace-nowrap"
-                      >
-                        {isExpanded ? (
-                          <>
-                            Hide DNS <ChevronUp className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            View DNS <ChevronDown className="h-3.5 w-3.5" />
-                          </>
-                        )}
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        variant={d.status === "verified" ? "outline" : "default"}
-                        disabled={isVerifyingThis}
-                        onClick={() => handleVerify(d)}
-                        className="gap-1.5 text-xs font-semibold whitespace-nowrap"
-                      >
-                        {isVerifyingThis ? (
-                          <>
-                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                            Verifying…
-                          </>
-                        ) : (
-                          <>
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            {d.status === "verified" ? "Re-verify" : "Verify DNS"}
-                          </>
-                        )}
-                      </Button>
-
+                      {enabled && (
+                        <>
+                          {" "}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleExpanded(d.id, isExpanded)}
+                            aria-expanded={isExpanded}
+                            className="text-muted-foreground hover:text-foreground gap-1 text-xs whitespace-nowrap"
+                          >
+                            {isExpanded ? (
+                              <>
+                                Hide DNS <ChevronUp className="h-3.5 w-3.5" />
+                              </>
+                            ) : (
+                              <>
+                                View DNS <ChevronDown className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={d.status === "verified" ? "outline" : "default"}
+                            disabled={isVerifyingThis}
+                            onClick={() => handleVerify(d)}
+                            className="gap-1.5 text-xs font-semibold whitespace-nowrap"
+                          >
+                            {isVerifyingThis ? (
+                              <>
+                                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                Verifying…
+                              </>
+                            ) : (
+                              <>
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                {d.status === "verified" ? "Re-verify" : "Verify DNS"}
+                              </>
+                            )}
+                          </Button>
+                        </>
+                      )}{" "}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -719,7 +768,7 @@ export default function CustomDomainsCard() {
                     </div>
                   </div>
 
-                  {isExpanded && <DnsRecordsPanel domain={d} />}
+                  {enabled && isExpanded && <DnsRecordsPanel domain={d} />}
                 </div>
               );
             })}
@@ -741,9 +790,11 @@ export default function CustomDomainsCard() {
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs leading-relaxed">
               Traffic to{" "}
-              <strong className="text-foreground font-mono">{deleteDomain?.domain}</strong> will
-              immediately stop forwarding to{" "}
-              <strong className="text-foreground font-mono">
+              <strong className="text-foreground font-mono wrap-anywhere">
+                {deleteDomain?.domain}
+              </strong>{" "}
+              will immediately stop forwarding to{" "}
+              <strong className="text-foreground font-mono wrap-anywhere">
                 {deleteDomain?.subdomain}.tunl.online
               </strong>
               . You can safely remove the CNAME and TXT records from your DNS provider.
@@ -767,7 +818,7 @@ export default function CustomDomainsCard() {
 
       {/* ------------------------ Feature Intro Dialog ------------------------ */}
       <CustomDomainIntroDialog
-        open={showIntroDialog}
+        open={enabled && showIntroDialog}
         onOpenChange={setShowIntroDialog}
         onGetStarted={() => {
           const input = document.getElementById("custom-domain");

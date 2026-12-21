@@ -1,3 +1,6 @@
+"use client";
+
+import { useDomainAvailability } from "@/hooks/use-domain-availability";
 import { AccessDemo, DomainDemo, InspectorDemo } from "@/components/landing/demos/feature-demos";
 import {
   Activity,
@@ -73,6 +76,7 @@ const MORE = [
 ];
 
 export function Features() {
+  const enabled = useDomainAvailability().data?.enabled === true;
   return (
     <section className="sec" id="capabilities" aria-labelledby="capabilities-heading">
       <div className="wrap">
@@ -80,8 +84,7 @@ export function Features() {
           <p className="kicker">Capabilities</p>
           <h2 id="capabilities-heading">Everything a tunnel should come with.</h2>
           <p>
-            See each request as it arrives, put it on your own domain and decide who gets in. All
-            from the same ssh command.
+            See each request as it arrives and decide who gets in. All from the same ssh command.
           </p>
         </div>
 
@@ -112,13 +115,30 @@ export function Features() {
           </article>
 
           <article className="tile">
-            <p className="tile-copy">
-              <b>Your own domain.</b> Point a CNAME at tunl, prove it with a TXT record, route it to
-              a tunnel.
-            </p>
-            <div className="tile-pic tile-pic--bleed">
-              <DomainDemo />
-            </div>
+            {enabled ? (
+              <>
+                <p className="tile-copy">
+                  <b>Your own domain.</b> Point a CNAME at tunl, prove it with a TXT record, route
+                  it to a tunnel.
+                </p>
+                <div className="tile-pic tile-pic--bleed">
+                  <DomainDemo />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="tile-copy">
+                  <b>Custom domains temporarily unavailable.</b> Registration and DNS verification
+                  are paused while we improve HTTPS support.
+                </p>
+                <div className="tile-pic mb-7">
+                  <p className="tile-copy">
+                    Existing settings are saved. Use your{" "}
+                    <code className="i">name.tunl.online</code> address for now.
+                  </p>
+                </div>
+              </>
+            )}
           </article>
 
           <article className="tile tile-statement">

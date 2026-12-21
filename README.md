@@ -28,7 +28,7 @@ ssh -p 2222 -R 80:localhost:3000 tunl.online
 - **Zero Client Dependencies**: Uses standard OpenSSH (`ssh -R`). Works out of the box on macOS, Linux, and Windows.
 - **Real-Time Request Inspector**: Live HTTP telemetry streamed over Server-Sent Events (SSE) at `/inspect/[subdomain]` with one-click cURL export.
 - **Persistent & Custom Subdomains**: Reserve fixed subdomains linked to your SSH public key (`app@tunl.online`).
-- **Custom Domains**: Bring your own domain (`app.example.com`) — CNAME it at tunl, prove ownership with a TXT record, and route it at a live tunnel.
+- **Custom domains (paused)**. Use a reserved `*.tunl.online` address while we improve HTTPS support.
 - **Interactive Subdomain Selection**: TTY menu (`ssh -p 2222 -t ...`) to pick from assigned subdomains or generate a random one.
 - **Tunnel Password Protection**: Lock public endpoints with password protection via dashboard settings.
 - **CIDR IP Allowlisting**: Restrict tunnel ingress by IPv4/IPv6 CIDR ranges (`192.168.1.0/24`).
@@ -94,21 +94,11 @@ ssh -R 80:localhost:3000 myapp@tunl
 
 ### Custom Domains
 
-**Cloudflare proxy required on tunl.online.** Only custom hostnames with a proxied Cloudflare CNAME are currently supported. A DNS-only CNAME can pass DNS verification while HTTPS still fails.
+Custom domain registration and DNS verification are temporarily paused on tunl.online. Existing mappings are preserved and can be removed. Use your reserved `*.tunl.online` URL for reliable HTTPS.
 
-1. **Reserve a subdomain** (e.g. `myapp`) so the tunnel has a stable identity.
-2. In the dashboard, open **Custom domains**, enter your domain, and pick the target tunnel.
-3. Create two DNS records in Cloudflare for your zone (e.g. `example.com`). Set the CNAME to **Proxied** (orange cloud) and leave the TXT record as DNS only.
+A CNAME and a successful DNS check do not guarantee HTTPS. Cloudflare can block cross-account CNAMEs even with proxying enabled. Operators should configure and test edge routing and certificate issuance before resuming.
 
-   | Type    | Name                  | Value               |
-   | ------- | --------------------- | ------------------- |
-   | `CNAME` | `app`                 | `cname.tunl.online` |
-   | `TXT`   | `_tunl-challenge.app` | your one-time token |
-
-4. Click **Verify DNS**. This checks DNS records only. It does not issue a certificate or test HTTPS.
-5. Connect your tunnel and open `https://app.example.com` to test the custom hostname.
-
-Custom domains reuse the tunnel's password protection, CIDR allowlist, request inspector, and analytics. Plan limits are controlled by `plans.max_custom_domains` (set `0` to disable).
+Administrators can pause or resume registrations and verification for all plans in **Admin console → Overview → Custom domains**. The setting defaults to paused and persists in PostgreSQL. Individual plan limits still apply when enabled.
 
 ---
 

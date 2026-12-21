@@ -1,5 +1,6 @@
 "use client";
 
+import { useDomainAvailability } from "@/hooks/use-domain-availability";
 import { Logo } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ function Avatar({ user, className }: { user: User | null; className?: string }) 
 }
 
 function useNavGroups(user: User | null): NavGroup[] {
+  const availability = useDomainAvailability();
   const allowlistOn = Boolean(user?.ipWhitelistEnabled && user?.allowedIps?.length);
   const groups: NavGroup[] = [
     {
@@ -82,7 +84,17 @@ function useNavGroups(user: User | null): NavGroup[] {
       items: [
         { href: "/dashboard", label: "Tunnels", icon: Globe },
         { href: "/inspect", label: "Inspect", icon: Eye },
-        { href: "/domains", label: "Custom domains", icon: Link2 },
+        {
+          href: "/domains",
+          label: "Custom domains",
+          icon: Link2,
+          hint:
+            availability.data?.enabled === false ? (
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                Paused
+              </span>
+            ) : null,
+        },
       ],
     },
     {

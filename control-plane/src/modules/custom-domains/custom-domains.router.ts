@@ -1,3 +1,4 @@
+import { requireCustomDomainsEnabled } from "./availability.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { Database } from "../../db/client.js";
@@ -35,6 +36,7 @@ export function customDomainsRouter(db: Database, redis: RedisClient, config: Co
 
   router.post(
     "/",
+    requireCustomDomainsEnabled(db),
     asyncRoute(async (req, res) => {
       const { domain, tunnelId } = createSchema.parse(req.body);
       const created = await createUserCustomDomain(
@@ -51,6 +53,7 @@ export function customDomainsRouter(db: Database, redis: RedisClient, config: Co
 
   router.post(
     "/:id/verify",
+    requireCustomDomainsEnabled(db),
     verifyLimiter,
     asyncRoute(async (req, res) => {
       const id = z.uuid().parse(req.params.id);
