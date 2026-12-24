@@ -65,7 +65,7 @@ const createPlanSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 
-export function createAdminRouter(db: Database): Router {
+export function createAdminRouter(db: Database, metricsUrl?: string): Router {
   const router = Router();
 
   router.use(requireAdmin(db));
@@ -80,9 +80,9 @@ export function createAdminRouter(db: Database): Router {
   );
 
   const analyticsEndpoints = [
-    ["overview", getAdminOverviewAnalytics],
+    ["overview", (database: Database) => getAdminOverviewAnalytics(database, metricsUrl)],
     ["engagement", getAdminUserAnalytics],
-    ["sessions", getAdminSessionAnalytics],
+    ["sessions", (database: Database) => getAdminSessionAnalytics(database, metricsUrl)],
     ["growth", getAdminGrowthAnalytics],
   ] as const;
   for (const [path, query] of analyticsEndpoints) {
@@ -107,7 +107,7 @@ export function createAdminRouter(db: Database): Router {
   router.get(
     "/analytics",
     asyncRoute(async (_req: Request, res: Response) => {
-      const data = await getAdminAnalytics(db);
+      const data = await getAdminAnalytics(db, metricsUrl);
       res.json(data);
     }),
   );

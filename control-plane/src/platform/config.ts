@@ -21,6 +21,7 @@ const envSchema = z.object({
   BASE_DOMAIN: z.string().default("tunl.online"),
   TUNNEL_URL_SCHEME: z.string().default("https"),
   TUNNEL_SERVER_HTTP_URL: z.string().default("http://localhost:8080"),
+  TUNNEL_SERVER_METRICS_URL: z.string().default("http://127.0.0.1:9090/metrics"),
 });
 
 export type Config = z.infer<typeof envSchema>;

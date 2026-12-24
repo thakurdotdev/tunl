@@ -70,7 +70,7 @@ export function createApp(db: Database, redis: RedisClient, config: Config) {
 
   app.use("/v1", requireAuth(config));
   app.use("/v1/profile", createProfileRouter(db, redis, config.JWT_SECRET));
-  app.use("/v1/admin", createAdminRouter(db));
+  app.use("/v1/admin", createAdminRouter(db, config.TUNNEL_SERVER_METRICS_URL));
   app.use("/v1/ssh-keys", sshKeysRouter(db, redis));
   app.use("/v1/tunnels", tunnelsRouter(db, redis));
   app.use("/v1/custom-domains", customDomainsRouter(db, redis, config));

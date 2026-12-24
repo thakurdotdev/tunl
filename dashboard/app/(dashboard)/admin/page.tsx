@@ -110,10 +110,10 @@ export default function AdminOverviewPage() {
   const topSubdomains = bandwidthData?.topSubdomains ?? [];
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="min-w-0 space-y-6 font-sans">
       <DomainAvailability />
       {/* Top Header with Refresh */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-foreground text-xl font-semibold tracking-tight">
             Platform analytics
@@ -170,13 +170,13 @@ export default function AdminOverviewPage() {
       />
 
       {/* Platform Bandwidth & Traffic Telemetry Section */}
-      <Card className="gap-5 rounded-xl p-5">
+      <Card className="min-w-0 gap-5 rounded-xl p-4 sm:p-5">
         <div className="border-border/60 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-blue-500/20 bg-blue-500/10 text-blue-400">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-blue-500/20 bg-blue-500/10 text-blue-400">
               <Database className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-foreground text-sm font-semibold">
                 Platform Bandwidth & Traffic Telemetry
               </h3>
@@ -187,7 +187,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {/* Period Toggle */}
-          <div className="border-border/60 bg-muted/40 flex items-center rounded-lg border p-0.5 text-xs font-medium">
+          <div className="border-border/60 bg-muted/40 flex w-fit shrink-0 items-center self-start rounded-lg border p-0.5 text-xs font-medium sm:self-auto">
             {(["24h", "7d", "30d"] as const).map((p) => (
               <button
                 key={p}
@@ -218,7 +218,7 @@ export default function AdminOverviewPage() {
             <div className="text-foreground mt-2 font-mono text-xl font-bold">
               {isBandwidthLoading ? "..." : formatBytes(bwSummary.totalBandwidth)}
             </div>
-            <div className="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-[10px]">
+            <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px]">
               <span className="flex items-center text-emerald-400">
                 <ArrowDownLeft className="mr-0.5 h-3 w-3" /> {formatBytes(bwSummary.totalBytesIn)}
               </span>
@@ -320,8 +320,8 @@ export default function AdminOverviewPage() {
               No bandwidth records in the selected timeframe ({bandwidthPeriod}).
             </div>
           ) : (
-            <div className="border-border/60 overflow-x-auto rounded-lg border">
-              <table className="w-full text-left font-mono text-xs">
+            <div className="border-border/60 min-w-0 overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[40rem] text-left font-mono text-xs">
                 <thead className="bg-muted/30 text-muted-foreground border-border/60 border-b text-[10px] uppercase">
                   <tr>
                     <th className="p-2.5">Subdomain Endpoint</th>
@@ -390,13 +390,16 @@ export default function AdminOverviewPage() {
                   <div className="min-w-0">
                     <h3 className="text-foreground text-sm font-semibold">Active tunnels</h3>
                     <p className="text-muted-foreground mt-0.5 text-xs">
-                      Live authenticated sessions
+                      {sessions.data?.liveTunnels != null
+                        ? `${sessions.data.liveTunnels.reserved} reserved · ${sessions.data.liveTunnels.anonymous} anon live (${sessions.data.totalActiveSessions} auth tracked below)`
+                        : "Live authenticated sessions"}
                     </p>
                   </div>
                 </div>
                 <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-emerald-400">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />{" "}
-                  {sessions.data?.totalActiveSessions ?? "—"} Live
+                  {sessions.data?.liveTunnels?.total ?? sessions.data?.totalActiveSessions ?? "—"}{" "}
+                  Live
                 </span>
               </div>
 
@@ -513,7 +516,8 @@ export default function AdminOverviewPage() {
 
             <div className="border-border/60 mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
               <span className="text-muted-foreground">
-                Showing {activeSessions.length} of {sessions.data?.totalActiveSessions ?? "—"}
+                Showing {activeSessions.length} of {sessions.data?.totalActiveSessions ?? "—"}{" "}
+                tracked authenticated sessions
               </span>
               <Link
                 href="/admin/audit"
@@ -601,13 +605,13 @@ export default function AdminOverviewPage() {
       </div>
 
       {/* Subscription Plan Tier Utilization */}
-      <div className="bg-card surface-card rounded-xl border p-5">
-        <div className="border-border/60 flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-secondary text-foreground border-border/60 flex h-8 w-8 items-center justify-center rounded-md border">
+      <div className="bg-card surface-card min-w-0 rounded-xl border p-4 sm:p-5">
+        <div className="border-border/60 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="bg-secondary text-foreground border-border/60 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border">
               <Layers className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-foreground text-sm font-semibold">
                 Subscription Plan Tier Utilization
               </h3>
@@ -616,7 +620,7 @@ export default function AdminOverviewPage() {
               </p>
             </div>
           </div>
-          <span className="border-border/60 bg-secondary text-secondary-foreground rounded-md border px-2.5 py-0.5 text-[10px] font-semibold">
+          <span className="border-border/60 bg-secondary text-secondary-foreground shrink-0 rounded-md border px-2.5 py-0.5 text-[10px] font-semibold whitespace-nowrap">
             Quota Caps
           </span>
         </div>
@@ -633,25 +637,25 @@ export default function AdminOverviewPage() {
               {analytics?.planDistribution.map((plan) => (
                 <div
                   key={plan.planName}
-                  className="hover:bg-muted/20 flex items-center justify-between py-3 transition-colors"
+                  className="hover:bg-muted/20 flex flex-col gap-2 py-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-foreground text-xs font-semibold capitalize">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-foreground w-full text-xs font-semibold capitalize sm:w-auto">
                       {plan.planName} Tier
                     </span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-xs whitespace-nowrap">
                       Max Subdomains:{" "}
                       <strong className="text-foreground font-mono">
                         {plan.maxSubdomains ?? 1}
                       </strong>
                     </span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-xs whitespace-nowrap">
                       Max Tunnels:{" "}
                       <strong className="text-foreground font-mono">
                         {plan.maxActiveTunnels ?? 1}
                       </strong>
                     </span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-xs whitespace-nowrap">
                       Custom Domains:{" "}
                       <strong className="text-foreground font-mono">
                         {plan.maxCustomDomains ?? 0}
@@ -659,8 +663,10 @@ export default function AdminOverviewPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 font-sans">
-                    <span className="text-sm font-bold text-emerald-400">{plan.userCount}</span>
+                  <div className="flex shrink-0 items-baseline gap-1.5 font-sans sm:items-center sm:gap-2">
+                    <span className="text-sm font-bold text-emerald-400 tabular-nums">
+                      {plan.userCount}
+                    </span>
                     <span className="text-muted-foreground text-xs">subscribers</span>
                   </div>
                 </div>
