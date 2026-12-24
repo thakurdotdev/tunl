@@ -1,0 +1,49 @@
+# tunl
+
+> tunl is a zero-install OpenSSH reverse tunnel that exposes localhost web servers, APIs, WebSockets, and webhooks to public HTTPS URLs with one `ssh` command.
+
+No proprietary CLI binary, no background daemon, and no account required for ephemeral tunnels. Built on the native OpenSSH client preinstalled on macOS, Linux, and Windows 10/11.
+
+## Quick Start
+
+```bash
+ssh -R 80:localhost:3000 -p 2222 tunl.online
+```
+
+Replace `3000` with your local port (for example `5173` for Vite, `8000` for FastAPI/Django, or `8080`). Add `-t` to choose between reserved subdomains from an interactive terminal picker.
+
+To keep a tunnel alive across idle connections:
+
+```bash
+ssh -o ServerAliveInterval=30 -R 80:localhost:3000 -p 2222 tunl.online
+```
+
+## SSH Host Verification
+
+- Host: `tunl.online`
+- Port: `2222`
+- Key type: `ED25519`
+- Fingerprint: `SHA256:t1UQYA1IZ+/kHD7kN0iqSdxEZS1FV8y1lBct5wbAXSQ`
+
+## Key Capabilities
+
+- **Zero install**: Uses native OpenSSH over outbound TCP port 2222.
+- **Automatic HTTPS**: Every tunnel receives a public HTTPS URL with valid TLS.
+- **WebSockets, SSE & HMR**: Full HTTP/1.1 upgrades for Vite, Next.js, and realtime apps.
+- **Webhooks & OAuth callbacks**: Receive Stripe, GitHub, and Shopify webhooks directly on localhost.
+- **Live request inspector**: View headers, payloads, status codes, and latency at `/inspect/<subdomain>`.
+- **Persistent subdomains**: Reserve fixed names (`name.tunl.online`) tied to your Ed25519 or RSA SSH key.
+- **Access controls**: Password protection, IP allowlisting, and one-click key revocation from the dashboard.
+
+## Pricing
+
+- **Ephemeral tunnels**: Free forever, no account required.
+- **Reserved subdomains**: Free during developer preview.
+
+## Key Links
+
+- Homepage: https://tunl.online
+- Dashboard: https://tunl.online/dashboard
+- Log in: https://tunl.online/login
+- Sign up: https://tunl.online/signup
+- Sitemap: https://tunl.online/sitemap.xml
