@@ -13,6 +13,7 @@ import {
 } from "../../db/schema.js";
 import { badRequest, conflict, notFound } from "../../platform/errors.js";
 import { cachedAnalytics } from "./analytics-cache.js";
+import { fetchLiveTunnelCounts } from "./live-tunnels.js";
 
 export type AnalyticsPeriod = "24h" | "7d" | "30d";
 
@@ -20,22 +21,24 @@ function periodToHours(period: AnalyticsPeriod): number {
   return period === "30d" ? 30 * 24 : period === "7d" ? 7 * 24 : 24;
 }
 
-export async function getAdminAnalytics(db: Database) {
+export async function getAdminAnalytics(db: Database, metricsUrl?: string) {
   const [overview, engagement, sessions] = await Promise.all([
-    getAdminOverviewAnalytics(db),
+    getAdminOverviewAnalytics(db, metricsUrl),
     getAdminUserAnalytics(db),
-    getAdminSessionAnalytics(db),
+    getAdminSessionAnalytics(db, metricsUrl),
   ]);
   return {
     ...overview,
     ...engagement,
     ...sessions,
+    liveTunnels: sessions.liveTunnels ?? overview.liveTunnels,
     totalLinkedIdentities: engagement.totalLinkedIdentities,
   };
 }
 
-export function getAdminOverviewAnalytics(db: Database) {
-  return cachedAnalytics(db, "overview", 30_000, async () => {
+export async function getAdminOverviewAnalytics(db: Database, metricsUrl?: string) {
+  const [data, liveTunnels] = await Promise.all([
+    cachedAnalytics(db, "overview", 30_000, async () => {
     const [[totals], planDistribution] = await Promise.all([
       db.execute(sql`SELECT
         (SELECT count(*)::int FROM "user") AS "totalUsers",
@@ -130,7 +133,10 @@ export function getAdminOverviewAnalytics(db: Database) {
       },
       planDistribution,
     };
-  });
+  }),
+    fetchLiveTunnelCounts(metricsUrl),
+  ]);
+  return { ...data, liveTunnels };
 }
 
 export function getAdminUserAnalytics(db: Database) {
@@ -321,8 +327,9 @@ export function getAdminGeoAnalytics(db: Database, period: AnalyticsPeriod = "24
   });
 }
 
-export function getAdminSessionAnalytics(db: Database) {
-  return cachedAnalytics(db, "sessions", 15_000, async () => {
+export async function getAdminSessionAnalytics(db: Database, metricsUrl?: string) {
+  const [data, liveTunnels] = await Promise.all([
+    cachedAnalytics(db, "sessions", 15_000, async () => {
     // Seed the rolling concurrency window with completed sessions whose durations
     // cross its boundary and tracked authenticated sessions still connected.
     const [[metrics], activeSessionsList, disconnectReasons, topActors] = await Promise.all([
@@ -429,7 +436,10 @@ export function getAdminSessionAnalytics(db: Database) {
       })),
       activeSessionsList,
     };
-  });
+  }),
+    fetchLiveTunnelCounts(metricsUrl),
+  ]);
+  return { ...data, liveTunnels };
 }
 
 export interface GetAdminAuditEventsParams {

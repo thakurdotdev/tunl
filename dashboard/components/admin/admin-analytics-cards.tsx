@@ -92,6 +92,9 @@ export function AdminAnalyticsCards({
   isSessionsLoading = false,
   isBandwidthLoading = false,
 }: AdminAnalyticsCardsProps) {
+  const liveCounts = sessions?.liveTunnels ?? analytics?.liveTunnels ?? null;
+  const liveTotal = liveCounts?.total ?? analytics?.totalActiveSessions ?? 0;
+
   const platformMetrics = [
     {
       label: "Registered users",
@@ -104,11 +107,13 @@ export function AdminAnalyticsCards({
     },
     {
       label: "Live tunnels",
-      value: analytics?.totalActiveSessions ?? 0,
+      value: liveTotal,
       description:
-        sessions != null
-          ? `${sessions.totalAuthEvents} auth · ${sessions.totalAnonEvents} anon connects (24h)`
-          : "Active SSH sessions right now",
+        liveCounts != null
+          ? `${liveCounts.reserved} reserved · ${liveCounts.anonymous} anon · ${analytics?.totalActiveSessions ?? 0} tracked`
+          : sessions != null
+            ? `${sessions.totalAuthEvents} auth · ${sessions.totalAnonEvents} anon connects (24h)`
+            : "Active SSH sessions right now",
       icon: Radio,
       highlight: true,
       isLoading: isLoading || !analytics,
@@ -118,7 +123,7 @@ export function AdminAnalyticsCards({
       value: sessions?.peakConcurrentTunnelsLast24h ?? 0,
       description:
         sessions?.peakConcurrentTunnelsLast24h != null
-          ? `Observed 24h high · ${analytics?.totalActiveSessions ?? 0} live now`
+          ? `Observed 24h high · ${liveTotal} live now`
           : "Peak concurrent tunnels (24h)",
       icon: TrendingUp,
       isLoading: isSessionsLoading,

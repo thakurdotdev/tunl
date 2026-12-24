@@ -75,16 +75,16 @@ export function AdminAnalyticsInsights({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-2">
       {/* Left: 30-day Growth & Activity + Session Health */}
-      <Card className="gap-4 p-5">
+      <Card className="min-w-0 gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Activity & growth · 30 days</h3>
             <p className="text-muted-foreground text-xs">UTC calendar days</p>
           </div>
 
-          <div className="border-border/60 bg-muted/40 flex items-center rounded-lg border p-0.5 text-[11px] font-medium">
+          <div className="border-border/60 bg-muted/40 flex shrink-0 items-center rounded-lg border p-0.5 text-[11px] font-medium">
             {(
               [
                 ["connects", "Connects"],
@@ -124,7 +124,7 @@ export function AdminAnalyticsInsights({
                 {totalTrendHeadline.label}
               </span>
             </p>
-            <div className="h-44 w-full">
+            <div className="h-44 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 {trendMode === "signups" ? (
                   <AreaChart
@@ -214,7 +214,7 @@ export function AdminAnalyticsInsights({
               </ResponsiveContainer>
             </div>
             {trendMode !== "signups" && (
-              <div className="text-muted-foreground flex items-center gap-4 text-[11px]">
+              <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-[2px] bg-blue-500" />
                   {trendMode === "actors" ? "Authenticated users" : "Authenticated connects"}
@@ -292,7 +292,7 @@ export function AdminAnalyticsInsights({
                     {sessions.data?.disconnectReasons?.slice(0, 3).map((item) => (
                       <span
                         key={item.reason}
-                        className="border-border/60 bg-muted/40 text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                        className="border-border/60 bg-muted/40 text-muted-foreground max-w-full rounded border px-1.5 py-0.5 font-mono text-[10px] break-all"
                       >
                         {item.reason}: {item.count.toLocaleString()}
                       </span>
@@ -306,9 +306,9 @@ export function AdminAnalyticsInsights({
       </Card>
 
       {/* Right: Geographic activity ranked by unique identities */}
-      <Card className="gap-4 p-5">
+      <Card className="min-w-0 gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Geographic activity · {geoPeriod}</h3>
             <p className="text-muted-foreground text-xs">
               {geo.data
@@ -316,7 +316,7 @@ export function AdminAnalyticsInsights({
                 : "Ranked by unique identities"}
             </p>
           </div>
-          <div className="border-border/60 bg-muted/40 flex items-center rounded-lg border p-0.5 text-[11px] font-medium">
+          <div className="border-border/60 bg-muted/40 flex shrink-0 items-center rounded-lg border p-0.5 text-[11px] font-medium">
             {(["24h", "7d", "30d"] as const).map((p) => (
               <button
                 key={p}
@@ -350,9 +350,11 @@ export function AdminAnalyticsInsights({
           <ol className="space-y-3">
             {countries.map((country, index) => (
               <li key={country.country}>
-                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                  <span className="flex items-center gap-2">
-                    <span className="text-muted-foreground w-4 tabular-nums">{index + 1}</span>
+                <div className="mb-1.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="text-muted-foreground w-4 shrink-0 tabular-nums">
+                      {index + 1}
+                    </span>
                     {countryFlagUrl(country.country) && (
                       <Image
                         unoptimized
@@ -360,12 +362,14 @@ export function AdminAnalyticsInsights({
                         height={12}
                         src={countryFlagUrl(country.country, 16)!}
                         alt=""
-                        className="h-3 w-4 rounded-[1px]"
+                        className="h-3 w-4 shrink-0 rounded-[1px]"
                       />
                     )}
-                    {countryName(country.country) ?? country.country}
+                    <span className="min-w-0 truncate">
+                      {countryName(country.country) ?? country.country}
+                    </span>
                   </span>
-                  <span className="font-mono tabular-nums">
+                  <span className="shrink-0 font-mono whitespace-nowrap tabular-nums">
                     <span className="text-foreground font-semibold">
                       {country.uniqueDevices.toLocaleString()}
                     </span>{" "}

@@ -68,9 +68,9 @@ export function AdminBandwidthChart({
   };
 
   return (
-    <div className="border-border/60 bg-muted/10 rounded-lg border p-4">
+    <div className="border-border/60 bg-muted/10 min-w-0 rounded-lg border p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-muted-foreground flex items-center gap-4 text-[11px]">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
           {mode === "bytes" ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -118,7 +118,7 @@ export function AdminBandwidthChart({
         </div>
       </div>
 
-      <div className="h-48 w-full">
+      <div className="h-48 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           {mode === "bytes" ? (
             <AreaChart

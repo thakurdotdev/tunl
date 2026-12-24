@@ -42,21 +42,21 @@ export function AdminHealthSection({
     : [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-3">
       {/* Activation Funnel */}
-      <Card className="gap-4 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="bg-secondary border-border/60 flex h-8 w-8 items-center justify-center rounded-lg border">
+      <Card className="min-w-0 gap-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="bg-secondary border-border/60 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
               <UserCheck className="text-foreground h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold">Activation funnel</h3>
               <p className="text-muted-foreground text-[11px]">All-time user progression</p>
             </div>
           </div>
           {funnel && funnel.neverActivated > 0 && (
-            <span className="border-border/60 bg-muted/40 text-muted-foreground rounded-full border px-2 py-0.5 text-[10px] font-medium">
+            <span className="border-border/60 bg-muted/40 text-muted-foreground shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap">
               {funnel.neverActivated} inactive
             </span>
           )}
@@ -91,12 +91,12 @@ export function AdminHealthSection({
       </Card>
 
       {/* Top Actors (7d) - spotlights reconnect loops */}
-      <Card className="gap-4 p-5">
+      <Card className="min-w-0 gap-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400">
             <Flame className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Top actors · 7 days</h3>
             <p className="text-muted-foreground text-[11px]">
               Highest connection volume & ~10m loop detection
@@ -146,12 +146,12 @@ export function AdminHealthSection({
       </Card>
 
       {/* Platform Health, Quotas & Security Adoption */}
-      <Card className="gap-4 p-5">
+      <Card className="min-w-0 gap-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <div className="bg-secondary border-border/60 flex h-8 w-8 items-center justify-center rounded-lg border">
+          <div className="bg-secondary border-border/60 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
             <ShieldCheck className="text-foreground h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Health & adoption</h3>
             <p className="text-muted-foreground text-[11px]">
               Domains, quota caps, and security features
@@ -207,25 +207,27 @@ export function AdminHealthSection({
               <Lock className="h-3 w-3" /> Security feature adoption
             </span>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">2FA</span>
-                <span className="text-foreground font-semibold">
+              <div className="flex min-w-0 items-baseline justify-between gap-2">
+                <span className="text-muted-foreground truncate font-sans">2FA</span>
+                <span className="text-foreground shrink-0 font-semibold">
                   {security?.twoFactorEnabled ?? 0}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">Passkeys</span>
-                <span className="text-foreground font-semibold">{security?.passkeyUsers ?? 0}</span>
+              <div className="flex min-w-0 items-baseline justify-between gap-2">
+                <span className="text-muted-foreground truncate font-sans">Passkeys</span>
+                <span className="text-foreground shrink-0 font-semibold">
+                  {security?.passkeyUsers ?? 0}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">IP allowlist</span>
-                <span className="text-foreground font-semibold">
+              <div className="flex min-w-0 items-baseline justify-between gap-2">
+                <span className="text-muted-foreground truncate font-sans">IP allowlist</span>
+                <span className="text-foreground shrink-0 font-semibold">
                   {security?.ipWhitelistEnabled ?? 0}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-sans">Tunnel pwd</span>
-                <span className="text-foreground font-semibold">
+              <div className="flex min-w-0 items-baseline justify-between gap-2">
+                <span className="text-muted-foreground truncate font-sans">Tunnel pwd</span>
+                <span className="text-foreground shrink-0 font-semibold">
                   {security?.passwordProtectedTunnels ?? 0}
                 </span>
               </div>

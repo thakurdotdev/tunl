@@ -77,9 +77,16 @@ export type AdminUsersResponse = {
   pagination: PaginationMetadata;
 };
 
+export type LiveTunnelCounts = {
+  total: number;
+  reserved: number;
+  anonymous: number;
+};
+
 export type AdminAnalytics = {
   totalUsers: number;
   totalActiveSessions: number;
+  liveTunnels?: LiveTunnelCounts | null;
   totalTunnels: number;
   totalCustomDomains: number;
   activeTunnelsLast30d?: number;
@@ -116,6 +123,7 @@ export type AdminOverviewAnalytics = Pick<
   AdminAnalytics,
   | "totalUsers"
   | "totalActiveSessions"
+  | "liveTunnels"
   | "totalTunnels"
   | "totalCustomDomains"
   | "totalEvents"
@@ -176,6 +184,7 @@ export type AdminTopActor = {
 
 export type AdminSessionAnalytics = {
   totalActiveSessions: number;
+  liveTunnels?: LiveTunnelCounts | null;
   totalAuthEvents: number;
   totalAnonEvents: number;
   avgSessionDurationMs: number | null;
