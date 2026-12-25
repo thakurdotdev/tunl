@@ -34,7 +34,7 @@ export function Hero() {
             <p className="lead">Zero-install reverse tunnels over OpenSSH.</p>
 
             <div className="actions">
-              <Link className="btn hero-primary" href="/dashboard">
+              <Link className="btn primary" href="/dashboard">
                 Open dashboard <span aria-hidden="true">→</span>
               </Link>
               <Link className="text-link" href="/login">

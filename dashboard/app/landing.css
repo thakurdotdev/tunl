@@ -427,20 +427,6 @@ html.dark .landing .i-moon {
   margin-top: 10px;
 }
 
-.landing .btn.hero-primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-  height: 42px;
-  padding: 0 18px;
-  font-weight: 550;
-}
-
-.landing .btn.hero-primary:hover {
-  opacity: 0.88;
-  border-color: var(--ink);
-}
-
 /* Single theme-aware terminal window: command + live output */
 .landing .hero-term {
   width: 100%;
